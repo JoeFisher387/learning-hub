@@ -122,6 +122,14 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 .txt{width:100%;min-height:48px;font:16px Nunito;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .txt:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .status{font:800 15px Nunito;margin-top:8px;min-height:1.4em}
+.msg{background:var(--k);color:#fff;border-radius:18px;padding:14px 16px;margin-top:16px;font:600 19px/1.35 Fredoka}
+.msg small{display:block;font:800 12px Nunito;opacity:.85;margin-bottom:2px}
+.mis,.rw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mis:first-of-type,.rw:first-of-type{border-top:0}
+.mis b,.rw b{font:600 18px Fredoka}.mis span,.rw span{display:block;font:800 13px Nunito;color:var(--soft)}
+.sbtn{min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:var(--k);color:#fff;font-size:16px;font-weight:600;white-space:nowrap}
+.sbtn:disabled{background:var(--line);color:var(--soft)}.sbtn.conf{background:var(--green)}
+.done{color:var(--green)!important}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
 </style>
@@ -136,7 +144,7 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 <main class="wrap">
   <section id="vHome"><div class="kids" id="kids"></div><div id="board"></div></section>
 
-  <section id="vKid"><div id="trophy"></div><h2 style="margin:22px 0 0">Subjects</h2><div class="tiles" id="subjects" style="margin-top:10px"></div>
+  <section id="vKid"><div id="kidMsgs"></div><div id="trophy"></div><div id="kidExtra"></div><h2 style="margin:22px 0 0">Subjects</h2><div class="tiles" id="subjects" style="margin-top:10px"></div>
     <div class="card" id="hwCard" hidden>
       <h2>Send homework to Dad</h2>
       <p class="note" style="margin:0 0 10px">Take a picture of a worksheet and Dad will turn it into practice here.</p>
@@ -232,7 +240,7 @@ const KIDS=[
 ];
 
 /* ===== Online storage (Google Apps Script). Leave API empty to keep everything on the tablet only. ===== */
-const API='';
+const API='https://script.google.com/macros/s/AKfycbw-IUKBraaZhhA5VCcGpZ_JhkNdrdTPFPs0Hafeb8_wtLlpuJsgB6TCAsz1Lr0cqiRv/exec';
 const TOTAL=50,PASS=40,SECS=180,MEDAL_NAME={b:'Bronze',s:'Silver',g:'Gold'};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -266,7 +274,7 @@ function route(){
     return show('vHome')}
   if(!subj){
     setHeader(kid.name+"'s Learning",kid.grade?kid.grade+' · keep practicing to earn points and badges':'Keep practicing to earn points and badges');
-    renderTrophy(kid);restoreIfEmpty(kid);resetHw();$('hwCard').hidden=!API;
+    renderTrophy(kid);restoreIfEmpty(kid);loadKidData(kid);resetHw();$('hwCard').hidden=!API;
     $('subjects').innerHTML=kid.subjects.length?kid.subjects.map(s=>`<button class="tile" data-h="${kid.id}-${s.id}">${esc(s.name)}<small>${s.acts.length} activit${s.acts.length>1?'ies':'y'}</small></button>`).join('')
       :`<div class="card empty" style="grid-column:1/-1"><div class="big1">Nothing here yet</div><div class="note">Subjects for ${esc(kid.name)} will show up here.</div></div>`;
     return show('vKid')}
@@ -296,7 +304,7 @@ const BADGES=[
  ['mg','G','Gold medalist','Win a gold medal',s=>s.medals.g>=1]];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayShift=(ds,n)=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const blankStats=()=>({points:0,tests:0,passes:0,perfects:0,fast:0,problems:0,correct:0,secs:0,days:[],bestStreak:0,medals:{b:0,s:0,g:0},badges:{},history:[]});
+const blankStats=()=>({points:0,tests:0,passes:0,perfects:0,fast:0,problems:0,correct:0,secs:0,days:[],bestStreak:0,medals:{b:0,s:0,g:0},badges:{},history:[],missions:{}});
 function loadStats(k){let s;try{s=JSON.parse(localStorage.getItem(k.id+'-stats-v1')||'null')}catch(e){}return Object.assign(blankStats(),s||{})}
 function saveStats(k,s){try{localStorage.setItem(k.id+'-stats-v1',JSON.stringify(s))}catch(e){}}
 function syncStats(k,s,entry){
@@ -323,7 +331,7 @@ function recordResult(k,r){
   s.history.unshift({d:t,label:r.label,score:r.right,ok:r.ok,practice:r.practice});s.history=s.history.slice(0,15);
   const nb=[];BADGES.forEach(b=>{if(!s.badges[b[0]]&&b[4](s)){s.badges[b[0]]=t;nb.push(b)}});
   s.dirty=true;saveStats(k,s);
-  syncStats(k,s,{label:r.label,score:r.right,ok:r.ok,practice:r.practice,gain,secs:r.secs});
+  syncStats(k,s,{subject:r.subject||'math',activity:r.activity||'facts',outOf:TOTAL,label:r.label,score:r.right,ok:r.ok,practice:r.practice,gain,secs:r.secs});
   return{gain,newBadges:nb}}
 const badgeHTML=(b,on)=>`<div class="bdg ${on?'on':''}"><div class="ic">${b[1]}</div>${esc(b[2])}<br><span style="font-weight:600">${esc(b[3])}</span></div>`;
 function renderTrophy(k){
@@ -372,6 +380,41 @@ $('hwSend').addEventListener('click',()=>{if(!hwData||!API||!kid)return;
     if(!j||!j.ok)throw 0;resetHw();$('hwStatus').textContent='Sent! Dad will add it soon.'})
   .catch(()=>{$('hwSend').disabled=false;$('hwStatus').textContent='Didn\'t send. Check the Wi-Fi and try again.'})});
 
+/* ===== Messages, missions, prize shop (from the Google Sheet) ===== */
+let kidData=null;
+const normTest=t=>String(t||'').replace(/\s/g,'').replace(/[xX*]/g,'×').replace(/-/g,'−').replace(/\//g,'÷');
+function loadKidData(k){
+  $('kidMsgs').innerHTML='';$('kidExtra').innerHTML='';if(!API)return;
+  fetch(API+'?action=kid&kid='+encodeURIComponent(k.id)).then(r=>r.json()).then(j=>{if(j&&j.ok&&kid===k){kidData=j;kidData.kidId=k.id;renderKidData(k)}}).catch(()=>{})}
+function spendable(k){const s=loadStats(k),spent=(kidData&&kidData.redemptions||[]).filter(r=>!/^d/i.test(r.status)).reduce((a,r)=>a+(+r.cost||0),0);return Math.max(0,s.points-spent)}
+function renderKidData(k){
+  const d=kidData,s=loadStats(k);if(!d)return;
+  $('kidMsgs').innerHTML=(d.messages||[]).map(m=>`<div class="msg"><small>From Dad</small>${esc(m)}</div>`).join('');
+  let h='';
+  if((d.missions||[]).length)h+=`<div class="card"><h2>Missions</h2>${d.missions.map((m,i)=>{const done=s.missions&&s.missions[m.text];
+    return `<div class="mis"><div><b class="${done?'done':''}">${esc(m.text)}</b><span>${m.bonus?'+'+Number(m.bonus)+' bonus points':''}${m.due?' · due '+esc(new Date(m.due).toLocaleDateString()):''}${done?' · done!':''}</span></div>${!done&&m.test?`<button class="sbtn" data-mis="${i}">Go</button>`:''}</div>`}).join('')}</div>`;
+  if((d.rewards||[]).length){const pts=spendable(k);
+    h+=`<div class="card"><h2>Prize shop <span class="note">${pts.toLocaleString()} points to spend</span></h2>${d.rewards.map((r,i)=>`<div class="rw"><div><b>${esc(r.name)}</b><span>${Number(r.cost).toLocaleString()} points</span></div><button class="sbtn" data-rw="${i}" ${pts<r.cost?'disabled':''}>${pts<r.cost?'Need '+(Number(r.cost)-pts).toLocaleString()+' more':'Get it'}</button></div>`).join('')}
+    ${(d.redemptions||[]).length?`<h3 style="margin:14px 0 4px;font-size:17px">My prize requests</h3>${d.redemptions.slice(-5).reverse().map(r=>`<div class="rw"><div><b>${esc(r.reward)}</b><span>${Number(r.cost).toLocaleString()} points</span></div><span style="font-size:15px;color:${/^a/i.test(r.status)?'var(--green)':/^d/i.test(r.status)?'var(--red)':'var(--soft)'}">${esc(r.status||'Pending')}</span></div>`).join('')}`:''}</div>`}
+  $('kidExtra').innerHTML=h}
+$('kidExtra').addEventListener('click',e=>{
+  const mb=e.target.closest('[data-mis]');
+  if(mb){const m=kidData.missions[+mb.dataset.mis];const subj=kid.subjects.find(x=>x.id==='math');const a=subj&&subj.acts[0];
+    if(a){location.hash=kid.id+'-math-'+a.id;setTimeout(()=>{const l=levels.find(l=>normTest(l.label)===normTest(m.test));if(l)start(l)},60)}return}
+  const rb=e.target.closest('[data-rw]');if(!rb||rb.disabled)return;
+  const r=kidData.rewards[+rb.dataset.rw];
+  if(!rb.classList.contains('conf')){rb.classList.add('conf');rb.textContent='Tap to confirm';setTimeout(()=>{if(rb.isConnected&&rb.textContent==='Tap to confirm'){rb.classList.remove('conf');rb.textContent='Get it'}},4000);return}
+  rb.disabled=true;rb.textContent='Sending…';
+  fetch(API,{method:'POST',body:JSON.stringify({action:'redeem',kid:kid.id,reward:r.name})}).then(x=>x.json()).then(j=>{if(!j||!j.ok)throw 0;loadKidData(kid)})
+   .catch(()=>{rb.disabled=false;rb.classList.remove('conf');rb.textContent='Try again'})});
+/* Mission bonus: passing the matching test awards the bonus once. Returns bonus points earned. */
+function missionBonus(k,label){
+  if(!kidData||kidData.kidId!==undefined&&kidData.kidId!==k.id)return 0;
+  const s=loadStats(k);s.missions=s.missions||{};let bonus=0;
+  (kidData.missions||[]).forEach(m=>{if(m.test&&!s.missions[m.text]&&normTest(m.test)===normTest(label)){s.missions[m.text]=today();bonus+=Number(m.bonus)||0}});
+  if(bonus||Object.keys(s.missions).length){s.points+=bonus;s.dirty=true;saveStats(k,s);if(bonus)syncStats(k,s)}
+  return bonus}
+
 /* ===== Math Fact Olympics ===== */
 function openOlympics(){
   setHeader(kid.name+"'s "+act.name,'50 problems · 3 minutes · get 40 right to pass');
@@ -379,7 +422,7 @@ function openOlympics(){
   act.tracks.forEach(op=>{const t=TRACKS[op];t.levels.forEach(([n,set],i)=>levels.push({id:op+i,op,i,set,medal:t.medals[i],
     label:t.sym+n.replace(/(\d+)/g,(d,_,off)=>off?t.sym+d:d).replace(/,/g,', ')}))});
   try{passed=JSON.parse(localStorage.getItem(act.key)||'{}')||{}}catch(e){passed={}}
-  renderAct();show('vAct')}
+  renderAct();show('vAct');if(!kidData||kidData.kidId!==kid.id)loadKidData(kid)}
 const save=()=>{try{localStorage.setItem(act.key,JSON.stringify(passed))}catch(e){}};
 const nextLevel=()=>levels.find(l=>!passed[l.id])||null;
 const nextAfter=l=>{const n=levels[levels.indexOf(l)+1];return n&&n.op===l.op?n:nextLevel()};
@@ -452,7 +495,8 @@ function finish(){
   if(ok&&!practice){const newly=!passed[cur.id];passed[cur.id]=true;save();const m=cur.medal;
     if(m&&newly){wonMedal=m;award=`<div class="award"><div class="medal ${m} on">${MEDAL_NAME[m]}</div><h2 style="margin:10px 0 0">${MEDAL_NAME[m]} medal for ${TRACKS[cur.op].name.toLowerCase()}!</h2></div>`}}
   const rec=recordResult(kid,{right,tried,ok,perfect:right===TOTAL,secs:used,label:cur.label,practice,medal:wonMedal});
-  $('rGain').textContent=`+${rec.gain} points`;
+  const mb=(ok&&!practice)?missionBonus(kid,cur.label):0;
+  $('rGain').textContent=`+${rec.gain+mb} points`+(mb?` (includes ${mb} mission bonus!)`:'');
   $('rBadges').innerHTML=rec.newBadges.length?`<div style="width:100%;text-align:center;font:600 20px Fredoka">New badge${rec.newBadges.length>1?'s':''}!</div>`+rec.newBadges.map(b=>badgeHTML(b,true)).join(''):'';
   $('rAward').innerHTML=award;
   const nx=ok?nextAfter(cur):null;
