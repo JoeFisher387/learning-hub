@@ -94,6 +94,23 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 .miss li span{display:block;font:700 13px Nunito;color:var(--soft)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px;z-index:6}
 .modal .card{max-width:380px;text-align:center}
+/* trophy room */
+.troph{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.rankbadge{width:84px;height:84px;border-radius:50%;background:var(--k);color:#fff;display:grid;place-items:center;text-align:center;font:700 15px/1.1 Fredoka;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.pts{font:700 30px/1 Fredoka}.pts small{font:800 14px Nunito;color:var(--soft)}
+.meter{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 4px}
+.stats b{display:block;font:700 22px Fredoka}.stats span{font:800 12px Nunito;color:var(--soft)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.bdg{text-align:center;font:800 12px/1.25 Nunito;color:var(--soft)}
+.bdg .ic{width:56px;height:56px;margin:0 auto 4px;border-radius:50%;display:grid;place-items:center;font:700 26px Fredoka;background:var(--line);color:var(--soft);border:3px dashed var(--soft);opacity:.5}
+.bdg.on{color:var(--ink)}.bdg.on .ic{opacity:1;border:3px solid rgba(0,0,0,.12);background:var(--gold);color:#5a3d00;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.hist li:first-child{border-top:0}.hist b{font-family:Fredoka;font-weight:600;white-space:nowrap}
+.gain{text-align:center;font:700 26px Fredoka;color:var(--kd);margin:4px 0 8px}
+.newb{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:6px 0 12px}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
 </style>
@@ -108,7 +125,7 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 <main class="wrap">
   <section id="vHome"><div class="kids" id="kids"></div></section>
 
-  <section id="vKid"><div class="tiles" id="subjects"></div></section>
+  <section id="vKid"><div id="trophy"></div><h2 style="margin:22px 0 0">Subjects</h2><div class="tiles" id="subjects" style="margin-top:10px"></div></section>
 
   <section id="vSubject"><div class="tiles" id="acts"></div></section>
 
@@ -149,7 +166,7 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
       <div class="note" id="rTitle" style="text-align:center"></div>
       <div class="score" id="rScore"></div>
       <div class="verdict" id="rVerdict"></div>
-      <div id="rAward"></div>
+      <div class="gain" id="rGain"></div><div class="newb" id="rBadges"></div><div id="rAward"></div>
       <p class="note" id="rDetail" style="text-align:center;margin:0 0 14px"></p>
       <div class="row" style="justify-content:center">
         <button class="btn go" id="rNext">Next test</button>
@@ -221,7 +238,8 @@ function route(){
     $('kids').innerHTML=KIDS.map(k=>`<button class="kid" style="background:${k.color}" data-h="${k.id}">${esc(k.name)}<small>${k.subjects.length?k.subjects.length+' subject'+(k.subjects.length>1?'s':''):'Coming soon'}</small></button>`).join('');
     return show('vHome')}
   if(!subj){
-    setHeader(kid.name+"'s Learning",kid.grade?kid.grade+' · pick a subject':'Pick a subject');
+    setHeader(kid.name+"'s Learning",kid.grade?kid.grade+' · keep practicing to earn points and badges':'Keep practicing to earn points and badges');
+    renderTrophy(kid);
     $('subjects').innerHTML=kid.subjects.length?kid.subjects.map(s=>`<button class="tile" data-h="${kid.id}-${s.id}">${esc(s.name)}<small>${s.acts.length} activit${s.acts.length>1?'ies':'y'}</small></button>`).join('')
       :`<div class="card empty" style="grid-column:1/-1"><div class="big1">Nothing here yet</div><div class="note">Subjects for ${esc(kid.name)} will show up here.</div></div>`;
     return show('vKid')}
@@ -233,6 +251,54 @@ function route(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.kid,.tile');if(b)go(b.dataset.h)});
 window.addEventListener('hashchange',route);
+
+/* ===== Awards: points, ranks, badges, streaks (saved on this tablet, per kid) ===== */
+const RANKS=[[0,'Rookie'],[100,'Runner'],[300,'Sprinter'],[750,'Racer'],[1500,'Champion'],[3000,'Legend'],[6000,'Olympian']];
+const BADGES=[
+ ['first','1','First race','Finish a test',s=>s.tests>=1],
+ ['pass1','✓','Qualifier','Pass a test',s=>s.passes>=1],
+ ['pass10','10','Ten wins','Pass 10 tests',s=>s.passes>=10],
+ ['perfect','50','Perfect 50','Get all 50 right',s=>s.perfects>=1],
+ ['speed','»','Speedster','Pass in under 2 minutes',s=>s.fast>=1],
+ ['c500','5C','500 club','500 problems right',s=>s.correct>=500],
+ ['c2000','2K','2,000 club','2,000 problems right',s=>s.correct>=2000],
+ ['st3','3','3-day streak','Practice 3 days in a row',s=>s.bestStreak>=3],
+ ['st7','7','7-day streak','Practice 7 days in a row',s=>s.bestStreak>=7],
+ ['mb','B','Bronze medalist','Win a bronze medal',s=>s.medals.b>=1],
+ ['ms','S','Silver medalist','Win a silver medal',s=>s.medals.s>=1],
+ ['mg','G','Gold medalist','Win a gold medal',s=>s.medals.g>=1]];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayShift=(ds,n)=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blankStats=()=>({points:0,tests:0,passes:0,perfects:0,fast:0,problems:0,correct:0,secs:0,days:[],bestStreak:0,medals:{b:0,s:0,g:0},badges:{},history:[]});
+function loadStats(k){let s;try{s=JSON.parse(localStorage.getItem(k.id+'-stats-v1')||'null')}catch(e){}return Object.assign(blankStats(),s||{})}
+function saveStats(k,s){try{localStorage.setItem(k.id+'-stats-v1',JSON.stringify(s))}catch(e){}}
+function streak(s){const set=new Set(s.days);let d=today();if(!set.has(d))d=dayShift(d,-1);let n=0;while(set.has(d)){n++;d=dayShift(d,-1)}return n}
+const rankOf=p=>{let i=0;RANKS.forEach((r,j)=>{if(p>=r[0])i=j});return i};
+/* r: {right,tried,ok,perfect,secs,label,practice,medal} → returns {gain,newBadges} */
+function recordResult(k,r){
+  const s=loadStats(k);
+  let gain=r.right;if(r.ok&&!r.practice)gain+=10;if(r.perfect)gain+=25;if(r.medal)gain+=50;
+  s.points+=gain;s.tests++;s.problems+=r.tried;s.correct+=r.right;s.secs+=r.secs;
+  if(r.ok&&!r.practice){s.passes++;if(r.secs<120)s.fast++}
+  if(r.perfect)s.perfects++;if(r.medal)s.medals[r.medal]++;
+  const t=today();if(!s.days.includes(t))s.days.push(t);s.days=s.days.slice(-400);
+  s.bestStreak=Math.max(s.bestStreak,streak(s));
+  s.history.unshift({d:t,label:r.label,score:r.right,ok:r.ok,practice:r.practice});s.history=s.history.slice(0,15);
+  const nb=[];BADGES.forEach(b=>{if(!s.badges[b[0]]&&b[4](s)){s.badges[b[0]]=t;nb.push(b)}});
+  saveStats(k,s);return{gain,newBadges:nb}}
+const badgeHTML=(b,on)=>`<div class="bdg ${on?'on':''}"><div class="ic">${b[1]}</div>${esc(b[2])}<br><span style="font-weight:600">${esc(b[3])}</span></div>`;
+function renderTrophy(k){
+  const s=loadStats(k),ri=rankOf(s.points),nx=RANKS[ri+1];
+  const pct=nx?Math.round((s.points-RANKS[ri][0])/(nx[0]-RANKS[ri][0])*100):100;
+  const mins=Math.round(s.secs/60),earned=BADGES.filter(b=>s.badges[b[0]]).length;
+  $('trophy').innerHTML=`<div class="card"><div class="troph"><div class="rankbadge">${RANKS[ri][1]}</div><div>
+    <div class="pts">${s.points.toLocaleString()} <small>points</small></div>
+    <div class="meter"><i style="width:${pct}%"></i></div>
+    <div class="note">${nx?`${(nx[0]-s.points).toLocaleString()} more points to ${nx[1]}`:'Top rank reached!'}</div></div></div>
+    <div class="stats"><div><b>${streak(s)}</b><span>day streak</span></div><div><b>${s.passes}</b><span>tests passed</span></div>
+    <div><b>${s.correct.toLocaleString()}</b><span>right answers</span></div><div><b>${mins}</b><span>minutes</span></div></div></div>
+   <div class="card"><h2>Trophy case <span class="note">${earned} of ${BADGES.length}</span></h2><div class="badges">${BADGES.map(b=>badgeHTML(b,s.badges[b[0]])).join('')}</div></div>
+   ${s.history.length?`<div class="card"><h2>Recent tests</h2><ul class="hist">${s.history.slice(0,6).map(h=>`<li><span>${esc(h.label)}${h.practice?' · practice':''}</span><b style="color:${h.ok?'var(--green)':'var(--soft)'}">${h.score}/50${h.ok?' passed':''}</b></li>`).join('')}</ul></div>`:''}`}
 
 /* ===== Math Fact Olympics ===== */
 function openOlympics(){
@@ -270,7 +336,7 @@ function makeProblems(l){
     const k=p.a+p.sym+p.b;if(k===last)continue;last=k;p.given=null;out.push(p)}
   return out}
 
-let cur=null,probs=[],idx=0,typed='',left=SECS,timer=null,practice=false,runId=0;
+let cur=null,probs=[],idx=0,typed='',left=SECS,timer=null,practice=false,runId=0,t0=Date.now();
 function stopQuiz(){runId++;clearInterval(timer);$('countdown').hidden=true}
 function start(l){
   cur=l;practice=$('practice').checked;probs=makeProblems(l);idx=0;typed='';left=SECS;
@@ -281,7 +347,7 @@ function start(l){
   const cd=$('countdown');cd.hidden=false;let n=3;cd.textContent='Ready…';const my=++runId;
   const step=()=>{if(my!==runId)return;if(n>0){cd.textContent=n--;setTimeout(step,800)}else{cd.textContent='Go!';setTimeout(()=>{if(my!==runId)return;cd.hidden=true;run()},500)}};
   setTimeout(step,700)}
-function run(){clearInterval(timer);if(practice)return;timer=setInterval(()=>{left--;tick();if(left<=0)finish()},1000)}
+function run(){t0=Date.now();clearInterval(timer);if(practice)return;timer=setInterval(()=>{left--;tick();if(left<=0)finish()},1000)}
 function tick(){const m=Math.floor(left/60),s=String(left%60).padStart(2,'0');$('clock').textContent=`${m}:${s}`;$('clock').classList.toggle('low',left<=30);$('trackFill').style.width=(left/SECS*100)+'%'}
 function drawProb(){const p=probs[idx];$('count').textContent=`${idx+1} of ${TOTAL}`;
   $('vert').innerHTML=`<div></div><div class="r num">${p.a}</div><div class="num">${p.sym}</div><div class="r num">${p.b}</div><div class="rule"></div><div class="ans num ${typed?'':'empty'}">${typed}</div>`}
@@ -308,11 +374,14 @@ function finish(){
   $('rScore').textContent=`${right} / ${TOTAL}`;
   $('rVerdict').className='verdict '+(ok?'pass':'fail');
   $('rVerdict').textContent=ok?`You passed, ${kid.name}! Great job!`:`So close! You need ${PASS} to pass.`;
-  const used=SECS-left;
+  const used=practice?Math.round((Date.now()-t0)/1000):SECS-left;
   $('rDetail').textContent=`Answered ${tried} of ${TOTAL}`+(practice?'':` · time used ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')}`);
-  let award='';
+  let award='',wonMedal=null;
   if(ok&&!practice){const newly=!passed[cur.id];passed[cur.id]=true;save();const m=cur.medal;
-    if(m&&newly)award=`<div class="award"><div class="medal ${m} on">${MEDAL_NAME[m]}</div><h2 style="margin:10px 0 0">${MEDAL_NAME[m]} medal for ${TRACKS[cur.op].name.toLowerCase()}!</h2></div>`}
+    if(m&&newly){wonMedal=m;award=`<div class="award"><div class="medal ${m} on">${MEDAL_NAME[m]}</div><h2 style="margin:10px 0 0">${MEDAL_NAME[m]} medal for ${TRACKS[cur.op].name.toLowerCase()}!</h2></div>`}}
+  const rec=recordResult(kid,{right,tried,ok,perfect:right===TOTAL,secs:used,label:cur.label,practice,medal:wonMedal});
+  $('rGain').textContent=`+${rec.gain} points`;
+  $('rBadges').innerHTML=rec.newBadges.length?`<div style="width:100%;text-align:center;font:600 20px Fredoka">New badge${rec.newBadges.length>1?'s':''}!</div>`+rec.newBadges.map(b=>badgeHTML(b,true)).join(''):'';
   $('rAward').innerHTML=award;
   const nx=ok?nextAfter(cur):null;
   $('rNext').hidden=!nx;if(nx)$('rNext').textContent=`Next: ${nx.label}`;
