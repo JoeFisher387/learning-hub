@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fisher Kids Learning Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful, clear, kid-sized targets; a parent adds to it over time
+   IDEA: a school hallway of lockers: each kid has a door, each subject a shelf
+   PICTURE: big name buttons in each kid's colour; inside, the quiz card + keypad
+   COLOUR and TYPE: one colour per kid carried through their pages; Fredoka numbers
+   LAYOUT: single column, breadcrumb back-trail, quiz = timer, card, keypad */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f8,#0d1622);--panel:light-dark(#ffffff,#16263a);--ink:light-dark(#0d2238,#eef5fb);
+--soft:light-dark(#5a6f84,#9db3c8);--line:light-dark(#d6e2ee,#29435f);
+--k:#0a72c4;--kd:light-dark(color-mix(in srgb,var(--k) 80%,#000),color-mix(in srgb,var(--k) 55%,#fff));
+--gold:#f2b705;--silver:#b8c2cc;--bronze:#c77b3b;--green:#1f9d55;--red:#d6453d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num,button{font-family:Fredoka,Nunito,system-ui,sans-serif}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.hero{background:var(--k);color:#fff;padding:20px max(4vw,14px) 24px;text-align:center;transition:background .3s}
+.hero h1{margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:700;text-wrap:balance}
+.hero p{margin:6px 0 0;opacity:.92;font-size:16px}
+.crumbs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-top:10px}
+.crumbs button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:999px;padding:6px 14px;min-height:36px;font-size:15px;font-weight:600}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.card{background:var(--panel);border-radius:20px;padding:18px;box-shadow:0 2px 0 var(--line);margin-top:16px}
+h2{margin:0 0 10px;font-size:22px;font-weight:600}
+.note{font-size:14px;color:var(--soft)}
+.kids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.kid{min-height:150px;border:0;border-radius:24px;color:#fff;font-size:clamp(28px,8vw,40px);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ box-shadow:0 6px 0 rgba(0,0,0,.18);position:relative;overflow:hidden}
+.kid::after{content:"";position:absolute;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12);right:-40px;top:-50px}
+.kid small{font:800 14px Nunito;opacity:.9}
+.kid:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.tile{min-height:110px;border-radius:20px;border:3px solid var(--k);background:var(--panel);color:var(--ink);font-size:24px;font-weight:600;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:12px;box-shadow:0 4px 0 var(--line)}
+.tile small{font:800 13px Nunito;color:var(--soft);text-align:center}
+.empty{text-align:center;padding:28px 18px}
+.empty .big1{font:600 22px Fredoka;margin-bottom:4px}
+/* olympics */
+.shelf{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 6px;align-items:center;text-align:center}
+.shelf .lab{text-align:left;font-weight:800;font-size:15px;color:var(--soft)}
+.medal{width:54px;height:54px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font:700 13px Fredoka;background:var(--line);opacity:.45;border:3px dashed var(--soft);color:var(--soft)}
+.medal.on{opacity:1;border:3px solid rgba(0,0,0,.15);color:#2b1d00;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.18)}
+.medal.on.b{background:var(--bronze)}.medal.on.s{background:var(--silver)}.medal.on.g{background:var(--gold)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.colh{font-weight:800;color:var(--soft);font-size:15px;margin-bottom:6px}
+.lvl{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0 0 6px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:18px;font-weight:600;text-align:left}
+.lvl:hover{border-color:var(--k)}
+.lvl.done{background:light-dark(#e3f6ea,#123826);border-color:var(--green)}
+.lvl.next{border-color:var(--gold);background:light-dark(#fff6d6,#3a3010);box-shadow:0 0 0 3px rgba(242,183,5,.25)}
+.lvl small{font:800 12px Nunito;color:var(--soft)}.lvl.done small{color:var(--green)}
+.stage{font:800 13px Nunito;color:var(--soft);margin:10px 0 6px;display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:52px;padding:10px 20px;border-radius:14px;border:0;font-size:20px;font-weight:600;background:var(--k);color:#fff}
+.btn.alt{background:transparent;color:var(--kd);border:2px solid var(--line)}
+.btn.go{background:var(--green)}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,.lvl:focus-visible,.key:focus-visible,.kid:focus-visible,.tile:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tog{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;cursor:pointer}
+.tog input{width:24px;height:24px;accent-color:var(--k)}
+#quiz,#quiz *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#quiz{touch-action:manipulation}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.clock{font:700 34px Fredoka;font-variant-numeric:tabular-nums}.clock.low{color:var(--red)}
+.count{font:600 20px Fredoka;color:var(--soft)}
+.track{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.track i{display:block;height:100%;background:var(--k);width:100%;transition:width .9s linear}
+.prob{display:grid;place-items:center;padding:18px 0 8px}
+.vert{display:grid;grid-template-columns:auto auto;column-gap:14px;font:600 clamp(64px,20vw,96px)/1.02 Fredoka;font-variant-numeric:tabular-nums}
+.vert .r{text-align:right}
+.vert .rule{grid-column:1/3;height:8px;background:var(--ink);border-radius:4px;margin:6px 0 8px}
+.ans{grid-column:1/3;text-align:right;min-height:1.05em;color:var(--kd)}
+.ans.empty::after{content:"?";opacity:.25}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.key{min-height:64px;border-radius:16px;border:0;background:var(--panel);color:var(--ink);font-size:32px;font-weight:600;box-shadow:0 4px 0 var(--line);touch-action:manipulation}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.key.next{background:var(--green);color:#fff;box-shadow:0 4px 0 #157541;font-size:24px}
+.key.del{font-size:22px}
+.big{position:fixed;inset:0;display:grid;place-items:center;background:var(--k);color:#fff;font:700 clamp(60px,22vw,140px) Fredoka;z-index:5}
+.score{font:700 clamp(52px,16vw,84px)/1 Fredoka;text-align:center;margin:6px 0}
+.verdict{text-align:center;font:600 24px Fredoka;margin:4px 0 10px}
+.pass{color:var(--green)}.fail{color:var(--kd)}
+.award{text-align:center;padding:16px;border-radius:18px;background:light-dark(#fff6d6,#3a3010);margin:10px 0}
+.award .medal{width:96px;height:96px;font-size:18px}
+.miss{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.miss li{padding:8px 10px;border-radius:10px;background:light-dark(#fdeceb,#3a1a19);font:600 19px Fredoka;white-space:nowrap}
+.miss li span{display:block;font:700 13px Nunito;color:var(--soft)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px;z-index:6}
+.modal .card{max-width:380px;text-align:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1 id="hTitle">Fisher Kids Learning Hub</h1>
+  <p id="hSub">Who's practicing today?</p>
+  <div class="crumbs" id="crumbs"></div>
+</header>
+
+<main class="wrap">
+  <section id="vHome"><div class="kids" id="kids"></div></section>
+
+  <section id="vKid"><div class="tiles" id="subjects"></div></section>
+
+  <section id="vSubject"><div class="tiles" id="acts"></div></section>
+
+  <section id="vAct">
+    <div class="card"><h2>Medals</h2><div class="shelf" id="shelf"></div></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Pick a test</h2>
+        <button class="btn go" id="goNext">Start next test</button>
+      </div>
+      <p class="note" style="margin:8px 0 4px">Gold border = next up. Green = passed. New random problems every time.</p>
+      <div class="cols" id="cols" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <label class="tog"><input type="checkbox" id="practice"> Practice mode (no timer)</label>
+      <p class="note" style="margin:6px 0 12px">Practice mode doesn't count toward medals.</p>
+      <button class="btn alt" id="resetBtn" style="font-size:16px;min-height:44px">Reset progress</button>
+    </div>
+  </section>
+
+  <section id="vQuiz">
+    <div id="quiz">
+      <div class="card">
+        <div class="bar"><div class="clock" id="clock">3:00</div><div class="count" id="count">1 of 50</div></div>
+        <div class="track"><i id="trackFill"></i></div>
+        <div class="note" id="qTitle"></div>
+        <div class="prob"><div class="vert" id="vert"></div></div>
+      </div>
+      <div class="pad" id="pad"></div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn alt" id="quitBtn" style="font-size:16px;min-height:44px">Stop test</button>
+    </div>
+  </section>
+
+  <section id="vResults">
+    <div class="card">
+      <div class="note" id="rTitle" style="text-align:center"></div>
+      <div class="score" id="rScore"></div>
+      <div class="verdict" id="rVerdict"></div>
+      <div id="rAward"></div>
+      <p class="note" id="rDetail" style="text-align:center;margin:0 0 14px"></p>
+      <div class="row" style="justify-content:center">
+        <button class="btn go" id="rNext">Next test</button>
+        <button class="btn" id="rAgain">Try again</button>
+        <button class="btn alt" id="rHome">Back to tests</button>
+      </div>
+    </div>
+    <div class="card" id="missCard"><h2>Let's fix these</h2><ul class="miss" id="missList"></ul></div>
+  </section>
+</main>
+
+<div class="big" id="countdown" hidden></div>
+<div class="modal" id="modal" hidden>
+  <div class="card"><h2>Reset this progress?</h2><p class="note">Clears passed tests and medals for this activity on this device.</p>
+  <div class="row" style="justify-content:center"><button class="btn" id="mYes" style="background:var(--red)">Reset</button><button class="btn alt" id="mNo">Cancel</button></div></div>
+</div>
+
+<script>
+{
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+/* ===== Fact tracks (ladders of timed tests) ===== */
+const STD=[['0 and 1',[0,1]],['2',[2]],['3',[3]],['0 to 3',range(0,3)],['4',[4]],['5',[5]],['6',[6]],['0 to 6',range(0,6)],['7',[7]],['8',[8]],['9',[9]],['10',[10]],['0 to 10',range(0,10)]];
+const TRACKS={
+ a:{name:'Addition',short:'Add',sym:'+',levels:STD,medals:{3:'b',7:'s',12:'g'}},
+ s:{name:'Subtraction',short:'Subtract',sym:'−',levels:STD,medals:{3:'b',7:'s',12:'g'}},
+ m:{name:'Multiplication',short:'Multiply',sym:'×',levels:[['0 and 1',[0,1]],['2',[2]],['5',[5]],['10',[10]],['0,1,2,5,10',[0,1,2,5,10]],['3',[3]],['4',[4]],['6',[6]],['0 to 6',[0,1,2,3,4,5,6,10]],['7',[7]],['8',[8]],['9',[9]],['0 to 10',range(0,10)]],medals:{4:'b',8:'s',12:'g'}}
+};
+
+/* ===== Kids → subjects → activities. Add new subjects and activities here. ===== */
+const KIDS=[
+ {id:'rowen',name:'Rowen',color:'#1d7a46',subjects:[]},
+ {id:'addy',name:'Addy',grade:'3rd grade',color:'#7b3fc4',subjects:[
+   {id:'math',name:'Math',acts:[{id:'facts',type:'olympics',name:'Math Fact Olympics',desc:'Subtraction & multiplication',tracks:['s','m'],key:'addy-mfo-v1'}]}]},
+ {id:'elise',name:'Elise',grade:'2nd grade',color:'#0a72c4',subjects:[
+   {id:'math',name:'Math',acts:[{id:'facts',type:'olympics',name:'Math Fact Olympics',desc:'Addition & subtraction',tracks:['a','s'],key:'mfo-progress-v1'}]}]},
+ {id:'josie',name:'Josie',color:'#d6457a',subjects:[]}
+];
+
+const TOTAL=50,PASS=40,SECS=180,MEDAL_NAME={b:'Bronze',s:'Silver',g:'Gold'};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VIEWS=['vHome','vKid','vSubject','vAct','vQuiz','vResults'];
+const show=v=>{VIEWS.forEach(s=>$(s).hidden=s!==v);window.scrollTo(0,0)};
+
+let kid=null,subj=null,act=null,levels=[],passed={};
+
+function setHeader(title,sub){
+  $('hTitle').textContent=title;$('hSub').textContent=sub;
+  document.documentElement.style.setProperty('--k',kid?kid.color:'#0a72c4');
+  const c=[['Home','']];
+  if(kid)c.push([kid.name,kid.id]);
+  if(subj)c.push([subj.name,kid.id+'-'+subj.id]);
+  $('crumbs').innerHTML=c.length>1?c.map(([n,h])=>`<button data-h="${esc(h)}">${esc(n)}</button>`).join(''):'';
+}
+$('crumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.h)});
+
+function go(h){if(location.hash.slice(1)===h)route();else location.hash=h?'#'+h:'';if(!h)route()}
+
+function route(){
+  stopQuiz();
+  const parts=location.hash.slice(1).split('-').filter(Boolean);
+  kid=KIDS.find(k=>k.id===parts[0])||null;
+  subj=kid&&kid.subjects.find(s=>s.id===parts[1])||null;
+  act=subj&&subj.acts.find(a=>a.id===parts[2])||null;
+  if(!kid){
+    setHeader('Fisher Kids Learning Hub',"Who's practicing today?");
+    $('kids').innerHTML=KIDS.map(k=>`<button class="kid" style="background:${k.color}" data-h="${k.id}">${esc(k.name)}<small>${k.subjects.length?k.subjects.length+' subject'+(k.subjects.length>1?'s':''):'Coming soon'}</small></button>`).join('');
+    return show('vHome')}
+  if(!subj){
+    setHeader(kid.name+"'s Learning",kid.grade?kid.grade+' · pick a subject':'Pick a subject');
+    $('subjects').innerHTML=kid.subjects.length?kid.subjects.map(s=>`<button class="tile" data-h="${kid.id}-${s.id}">${esc(s.name)}<small>${s.acts.length} activit${s.acts.length>1?'ies':'y'}</small></button>`).join('')
+      :`<div class="card empty" style="grid-column:1/-1"><div class="big1">Nothing here yet</div><div class="note">Subjects for ${esc(kid.name)} will show up here.</div></div>`;
+    return show('vKid')}
+  if(!act){
+    setHeader(kid.name+' · '+subj.name,'Pick an activity');
+    $('acts').innerHTML=subj.acts.map(a=>`<button class="tile" data-h="${kid.id}-${subj.id}-${a.id}">${esc(a.name)}<small>${esc(a.desc||'')}</small></button>`).join('');
+    return show('vSubject')}
+  openOlympics();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.kid,.tile');if(b)go(b.dataset.h)});
+window.addEventListener('hashchange',route);
+
+/* ===== Math Fact Olympics ===== */
+function openOlympics(){
+  setHeader(kid.name+"'s "+act.name,'50 problems · 3 minutes · get 40 right to pass');
+  levels=[];
+  act.tracks.forEach(op=>{const t=TRACKS[op];t.levels.forEach(([n,set],i)=>levels.push({id:op+i,op,i,set,medal:t.medals[i],
+    label:t.sym+n.replace(/(\d+)/g,(d,_,off)=>off?t.sym+d:d).replace(/,/g,', ')}))});
+  try{passed=JSON.parse(localStorage.getItem(act.key)||'{}')||{}}catch(e){passed={}}
+  renderAct();show('vAct')}
+const save=()=>{try{localStorage.setItem(act.key,JSON.stringify(passed))}catch(e){}};
+const nextLevel=()=>levels.find(l=>!passed[l.id])||null;
+const nextAfter=l=>{const n=levels[levels.indexOf(l)+1];return n&&n.op===l.op?n:nextLevel()};
+
+function renderAct(){
+  const nx=nextLevel();
+  $('cols').innerHTML=act.tracks.map(op=>`<div><div class="colh">${TRACKS[op].name}</div>`+levels.filter(l=>l.op===op).map(l=>{
+    const cls=passed[l.id]?'done':(nx&&nx.id===l.id?'next':''),tag=passed[l.id]?'Passed':(nx&&nx.id===l.id?'Next':'');
+    let h=`<button class="lvl ${cls}" data-id="${l.id}">${l.label}<small>${tag}</small></button>`;
+    if(l.medal)h+=`<div class="stage"><span class="dot" style="background:var(--${l.medal==='b'?'bronze':l.medal==='s'?'silver':'gold'})"></span>${MEDAL_NAME[l.medal]} medal</div>`;
+    return h}).join('')+'</div>').join('');
+  $('shelf').innerHTML=act.tracks.map(op=>`<div class="lab">${TRACKS[op].short}</div>`+['b','s','g'].map(m=>{
+    const l=levels.find(x=>x.op===op&&x.medal===m),on=l&&passed[l.id];
+    return `<div><div class="medal ${m} ${on?'on':''}">${on?MEDAL_NAME[m]:'?'}</div></div>`}).join('')).join('');
+  $('goNext').textContent=nx?`Start ${nx.label}`:'All done!';$('goNext').disabled=!nx}
+$('cols').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)start(levels.find(l=>l.id===b.dataset.id))});
+$('goNext').addEventListener('click',()=>{const nx=nextLevel();if(nx)start(nx)});
+
+function makeProblems(l){
+  const out=[];let last='';
+  while(out.length<TOTAL){
+    const f=l.set[R(0,l.set.length-1)],n=R(0,10);let p;
+    if(l.op==='s')p={a:n+f,b:f,ans:n};
+    else{p=Math.random()<.5?{a:f,b:n}:{a:n,b:f};p.ans=l.op==='m'?p.a*p.b:p.a+p.b}
+    p.sym=TRACKS[l.op].sym;
+    const k=p.a+p.sym+p.b;if(k===last)continue;last=k;p.given=null;out.push(p)}
+  return out}
+
+let cur=null,probs=[],idx=0,typed='',left=SECS,timer=null,practice=false,runId=0;
+function stopQuiz(){runId++;clearInterval(timer);$('countdown').hidden=true}
+function start(l){
+  cur=l;practice=$('practice').checked;probs=makeProblems(l);idx=0;typed='';left=SECS;
+  $('qTitle').textContent=`${kid.name} · test ${l.label}${practice?' · practice':''}`;
+  $('clock').textContent=practice?'Practice':'3:00';$('clock').classList.remove('low');
+  $('trackFill').style.width='100%';$('trackFill').parentElement.hidden=practice;
+  show('vQuiz');drawProb();
+  const cd=$('countdown');cd.hidden=false;let n=3;cd.textContent='Ready…';const my=++runId;
+  const step=()=>{if(my!==runId)return;if(n>0){cd.textContent=n--;setTimeout(step,800)}else{cd.textContent='Go!';setTimeout(()=>{if(my!==runId)return;cd.hidden=true;run()},500)}};
+  setTimeout(step,700)}
+function run(){clearInterval(timer);if(practice)return;timer=setInterval(()=>{left--;tick();if(left<=0)finish()},1000)}
+function tick(){const m=Math.floor(left/60),s=String(left%60).padStart(2,'0');$('clock').textContent=`${m}:${s}`;$('clock').classList.toggle('low',left<=30);$('trackFill').style.width=(left/SECS*100)+'%'}
+function drawProb(){const p=probs[idx];$('count').textContent=`${idx+1} of ${TOTAL}`;
+  $('vert').innerHTML=`<div></div><div class="r num">${p.a}</div><div class="num">${p.sym}</div><div class="r num">${p.b}</div><div class="rule"></div><div class="ans num ${typed?'':'empty'}">${typed}</div>`}
+function press(k){
+  if($('vQuiz').hidden||!$('countdown').hidden)return;
+  if(k==='del')typed=typed.slice(0,-1);
+  else if(k==='next'){probs[idx].given=typed===''?null:+typed;typed='';idx++;if(idx>=TOTAL)return finish()}
+  else if(typed.length<3)typed=(typed+k).replace(/^0(\d)/,'$1');
+  drawProb()}
+const keys=['1','2','3','4','5','6','7','8','9','del','0','next'];
+$('pad').innerHTML=keys.map(k=>`<button class="key ${k==='next'?'next':k==='del'?'del':''}" data-k="${k}">${k==='del'?'Erase':k==='next'?'Next':k}</button>`).join('');
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(!b)return;e.preventDefault();press(b.dataset.k)});
+$('pad').addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('.key');if(b)press(b.dataset.k)}});
+$('pad').addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('selectionchange',()=>{if(!$('vQuiz').hidden){const s=window.getSelection();if(s&&!s.isCollapsed)s.removeAllRanges()}});
+document.addEventListener('keydown',e=>{if($('vQuiz').hidden)return;
+  if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace'){e.preventDefault();press('del')}else if(e.key==='Enter'){e.preventDefault();press('next')}});
+
+function finish(){
+  clearInterval(timer);
+  if(typed!==''&&idx<TOTAL){probs[idx].given=+typed;typed=''}
+  const right=probs.filter(p=>p.given===p.ans).length,tried=probs.filter(p=>p.given!==null).length,ok=right>=PASS;
+  $('rTitle').textContent=`${kid.name} · test ${cur.label}${practice?' · practice':''}`;
+  $('rScore').textContent=`${right} / ${TOTAL}`;
+  $('rVerdict').className='verdict '+(ok?'pass':'fail');
+  $('rVerdict').textContent=ok?`You passed, ${kid.name}! Great job!`:`So close! You need ${PASS} to pass.`;
+  const used=SECS-left;
+  $('rDetail').textContent=`Answered ${tried} of ${TOTAL}`+(practice?'':` · time used ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')}`);
+  let award='';
+  if(ok&&!practice){const newly=!passed[cur.id];passed[cur.id]=true;save();const m=cur.medal;
+    if(m&&newly)award=`<div class="award"><div class="medal ${m} on">${MEDAL_NAME[m]}</div><h2 style="margin:10px 0 0">${MEDAL_NAME[m]} medal for ${TRACKS[cur.op].name.toLowerCase()}!</h2></div>`}
+  $('rAward').innerHTML=award;
+  const nx=ok?nextAfter(cur):null;
+  $('rNext').hidden=!nx;if(nx)$('rNext').textContent=`Next: ${nx.label}`;
+  $('rAgain').textContent=ok?'Do it again':'Try again';
+  const miss=probs.filter(p=>p.given!==null&&p.given!==p.ans);
+  $('missCard').hidden=!miss.length;
+  $('missList').innerHTML=miss.map(p=>`<li>${p.a} ${p.sym} ${p.b} = ${p.ans}<span>you wrote ${p.given}</span></li>`).join('');
+  show('vResults')}
+
+$('quitBtn').addEventListener('click',()=>{stopQuiz();renderAct();show('vAct')});
+$('rAgain').addEventListener('click',()=>start(cur));
+$('rNext').addEventListener('click',()=>{const nx=nextAfter(cur);if(nx)start(nx)});
+$('rHome').addEventListener('click',()=>{renderAct();show('vAct')});
+$('resetBtn').addEventListener('click',()=>$('modal').hidden=false);
+$('mNo').addEventListener('click',()=>$('modal').hidden=true);
+$('mYes').addEventListener('click',()=>{passed={};save();$('modal').hidden=true;renderAct()});
+route();
+}
+</script>
+</body>
+</html>
