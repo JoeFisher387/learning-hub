@@ -130,6 +130,8 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 .sbtn{min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:var(--k);color:#fff;font-size:16px;font-weight:600;white-space:nowrap}
 .sbtn:disabled{background:var(--line);color:var(--soft)}.sbtn.conf{background:var(--green)}
 .done{color:var(--green)!important}
+.quit{min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--soft);font-size:15px;font-weight:600}
+.quit.conf{border-color:var(--red);color:#fff;background:var(--red)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
 </style>
@@ -181,15 +183,12 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
   <section id="vQuiz">
     <div id="quiz">
       <div class="card">
-        <div class="bar"><div class="clock" id="clock">3:00</div><div class="count" id="count">1 of 50</div></div>
+        <div class="bar"><div class="clock" id="clock">3:00</div><div class="count" id="count">1 of 50</div><button class="quit" id="quitBtn">Stop</button></div>
         <div class="track"><i id="trackFill"></i></div>
         <div class="note" id="qTitle"></div>
         <div class="prob"><div class="vert" id="vert"></div></div>
       </div>
       <div class="pad" id="pad"></div>
-    </div>
-    <div class="row" style="justify-content:center;margin-top:16px">
-      <button class="btn alt" id="quitBtn" style="font-size:16px;min-height:44px">Stop test</button>
     </div>
   </section>
 
@@ -507,7 +506,9 @@ function finish(){
   $('missList').innerHTML=miss.map(p=>`<li>${p.a} ${p.sym} ${p.b} = ${p.ans}<span>you wrote ${p.given}</span></li>`).join('');
   show('vResults')}
 
-$('quitBtn').addEventListener('click',()=>{stopQuiz();renderAct();show('vAct')});
+$('quitBtn').addEventListener('click',()=>{const b=$('quitBtn');
+  if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Tap again to stop';setTimeout(()=>{b.classList.remove('conf');b.textContent='Stop'},3000);return}
+  b.classList.remove('conf');b.textContent='Stop';stopQuiz();renderAct();show('vAct')});
 $('rAgain').addEventListener('click',()=>start(cur));
 $('rNext').addEventListener('click',()=>{const nx=nextAfter(cur);if(nx)start(nx)});
 $('rHome').addEventListener('click',()=>{renderAct();show('vAct')});
