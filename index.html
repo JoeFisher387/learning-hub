@@ -155,6 +155,13 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 .opt.right{border-color:var(--green);background:light-dark(#e3f6ea,#123826)}.opt.wrong{border-color:var(--red);background:light-dark(#fdeceb,#3a1a19)}
 .fb{text-align:center;font:600 22px Fredoka;margin:14px 0 6px;min-height:1.3em}.fb.good{color:var(--green)}.fb.bad{color:var(--red)}
 .fb small{display:block;font:700 16px Nunito;color:var(--soft);margin-top:4px}
+.mapbox{background:light-dark(#dcefff,#0e2238);border-radius:16px;overflow:hidden}
+.mapbox svg{display:block;width:100%;height:auto;max-height:52vh}
+.mapbox .sea{fill:light-dark(#dcefff,#0e2238)}.mapbox .land{fill:light-dark(#c9d3dc,#3a4a5c);stroke:light-dark(#fff,#0e2238);stroke-width:.6}
+.mapbox .hit{fill:var(--k);stroke:#fff;stroke-width:.8}
+.mapbox .ring{fill:none;stroke:var(--red);stroke-width:4}.mapbox .star{fill:var(--gold);stroke:#7a5600;stroke-width:1.5}
+.passage{background:var(--bg);border-radius:14px;padding:14px 16px;font-size:19px;line-height:1.6;margin-top:10px;max-height:40vh;overflow:auto}
+.qtext.ptext{font-size:clamp(18px,4.6vw,22px);line-height:1.5;text-align:left}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
 </style>
@@ -167,7 +174,7 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 </header>
 
 <main class="wrap">
-  <section id="vHome"><div class="kids" id="kids"></div><div id="board"></div><p class="note" style="text-align:center;margin-top:24px">Version 2026-12-07c</p></section>
+  <section id="vHome"><div class="kids" id="kids"></div><div id="board"></div><p class="note" style="text-align:center;margin-top:24px">Version 2026-12-07d</p></section>
 
   <section id="vKid"><div id="kidMsgs"></div><div id="trophy"></div><div id="kidExtra"></div><h2 style="margin:22px 0 0">Subjects</h2><div class="tiles" id="subjects" style="margin-top:10px"></div>
     <div class="card" id="hwCard" hidden>
@@ -196,6 +203,7 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
       <p class="note" style="margin:8px 0 4px">Gold border = next up. Green = passed. New random problems every time.</p>
       <div class="cols" id="cols" style="margin-top:10px"></div>
     </div>
+    <div class="card"><h2>Speed race</h2><p class="note" style="margin:0 0 10px">How many can you get right in 60 seconds? Uses the facts you've reached so far.</p><div class="cols" id="raceBtns"></div></div>
     <div class="card">
       <label class="tog"><input type="checkbox" id="practice"> Practice mode (no timer)</label>
       <p class="note" style="margin:6px 0 12px">Practice mode doesn't count toward medals.</p>
@@ -348,10 +356,129 @@ const SOCIAL={
   ['The Columbian Exchange was…','Plants, animals and diseases moving between the Americas and the rest of the world after 1492','A bank in Spain','A trade between two Ohio cities','A kind of map','Corn and potatoes went east; horses and wheat came west.']]}]
 };
 
+/* Reading: short original passages; questions stay in order. */
+const READING={
+ josie:[
+  {id:'ball',name:'The Red Ball',passage:'Sam has a red ball. He throws the ball to his dog, Max. Max runs fast and brings the ball back. Sam and Max play all day.',qs:[
+   ['What color is the ball?','Red','Blue','Green','Yellow',''],
+   ['Who is Max?','Sam\'s dog','Sam\'s cat','Sam\'s dad','Sam\'s teacher',''],
+   ['What do Sam and Max do?','Play with the ball','Go to school','Eat lunch','Take a nap','']]},
+  {id:'snow',name:'Snow Day',passage:'It is cold outside. Snow is on the ground. Mia puts on her hat and mittens. She makes a big snowman. The snowman has a carrot nose.',qs:[
+   ['What is on the ground?','Snow','Sand','Leaves','Water',''],
+   ['What does Mia make?','A snowman','A cake','A sandcastle','A kite',''],
+   ['What is the snowman\'s nose?','A carrot','A rock','A stick','A button','']]}],
+ elise:[
+  {id:'puppy',name:'The Lost Puppy',passage:'Ava found a small brown puppy shivering under the slide at the park. It had a blue collar but no tag. Ava wrapped the puppy in her jacket and carried it home. Her dad helped her make signs that said "Found: Small Brown Puppy." The next day, a boy named Leo knocked on their door. "That\'s Biscuit!" he shouted. Biscuit wagged his tail and licked Leo\'s face. Ava was happy that Biscuit was home.',qs:[
+   ['Where did Ava find the puppy?','Under the slide at the park','In her backyard','At school','At the store','The story says the puppy was under the slide at the park.'],
+   ['What color was the collar?','Blue','Red','Green','Pink',''],
+   ['What did Ava and her dad make?','Signs','Cookies','A doghouse','A map','They made signs so the owner could find the puppy.'],
+   ['What is the puppy\'s name?','Biscuit','Max','Leo','Brownie',''],
+   ['How did Ava feel at the end?','Happy','Angry','Scared','Bored','Ava was happy that Biscuit was home.']]},
+  {id:'plants',name:'How Plants Grow',passage:'A plant starts as a tiny seed. When the seed gets water and warmth, it begins to sprout. Roots grow down into the soil to drink water. A stem grows up toward the sun. Leaves use sunlight to make food for the plant. With water, sunlight and good soil, a seed can grow into a tall plant.',qs:[
+   ['What does a plant start as?','A seed','A leaf','A flower','A rock',''],
+   ['What do the roots do?','Drink water from the soil','Make the flowers','Catch bugs','Grow toward the sun','Roots grow down to drink water.'],
+   ['What do leaves use to make food?','Sunlight','Snow','Candy','Rocks',''],
+   ['Which one does a plant NOT need?','Candy','Water','Sunlight','Soil','Plants need water, sunlight and soil.']]}],
+ addy:[
+  {id:'race',name:'Rosa\'s Big Race',passage:'Rosa had practiced for the 400-meter race for weeks. On the day of the meet, her stomach felt full of butterflies. When the starter yelled "Go!", Rosa tripped on her first step and fell to the track. She heard the crowd gasp. Rosa was determined, so she jumped up and ran as hard as she could. She passed one runner, then another, and crossed the finish line in third place. Her coach gave her a high five. "You didn\'t give up," he said. "That\'s what makes a real runner."',qs:[
+   ['How long was Rosa\'s race?','400 meters','100 meters','1 mile','50 meters',''],
+   ['What happened when the race started?','Rosa tripped and fell','Rosa won right away','It started to rain','Rosa lost her shoe',''],
+   ['What place did Rosa finish in?','Third','First','Second','Last',''],
+   ['In this story, "determined" means…','Not willing to give up','Very sleepy','Feeling silly','Afraid of losing','Rosa kept going even after she fell.'],
+   ['What is the lesson of the story?','Keep trying even when things go wrong','Always win first place','Running is easy','Never practice','The coach was proud that she didn\'t give up.']]},
+  {id:'bees',name:'Busy Honeybees',passage:'Honeybees live together in a home called a hive. Each hive has one queen bee, whose job is to lay eggs. Worker bees fly from flower to flower collecting a sweet liquid called nectar. Back at the hive, they turn the nectar into honey. As bees visit flowers, they carry pollen from one flower to the next. This is called pollination, and it helps plants make fruits and seeds. Bees even do a special dance to tell other bees where to find flowers.',qs:[
+   ['What is a bee\'s home called?','A hive','A nest','A den','A burrow',''],
+   ['What is the queen bee\'s job?','Laying eggs','Making honey','Guarding flowers','Building the hive',''],
+   ['What do worker bees collect from flowers?','Nectar','Water','Leaves','Sand',''],
+   ['Why is pollination important?','It helps plants make fruits and seeds','It makes bees sleepy','It keeps the hive warm','It feeds the queen',''],
+   ['How do bees tell each other where flowers are?','They do a dance','They buzz loudly','They leave notes','They follow a map','']]}],
+ rowen:[
+  {id:'urr',name:'The Underground Railroad',passage:'The Underground Railroad was not a real railroad, and it was not underground. It was a secret network of routes and safe houses that helped enslaved people escape to freedom in the 1800s. People who guided freedom seekers were called "conductors," and the homes where they hid were called "stations." Ohio was very important to the Underground Railroad because it sat right across the Ohio River from Kentucky, where slavery was legal. Many freedom seekers crossed the river and traveled north through Ohio toward Canada. Harriet Tubman, one of the most famous conductors, escaped slavery herself and then returned again and again to lead others to freedom.',qs:[
+   ['What was the Underground Railroad?','A secret network of routes and safe houses','A train that ran in tunnels','A railroad company in Ohio','A road built by the government','It was a network, not a real train.'],
+   ['In this passage, a "conductor" was…','A person who guided freedom seekers','A train driver','A music leader','A ticket seller','The passage uses train words as code.'],
+   ['Why was Ohio important to the Underground Railroad?','It was across the Ohio River from Kentucky, a slave state','It had the most trains','It was the capital of the country','It was in Canada',''],
+   ['Where were many freedom seekers trying to reach?','Canada','Mexico','Florida','Kentucky',''],
+   ['What is Harriet Tubman known for?','Escaping slavery and leading others to freedom','Inventing the railroad','Being president','Writing the Constitution','']]},
+  {id:'volcano',name:'Volcanoes',passage:'Deep under Earth\'s surface, rock gets so hot that it melts into a liquid called magma. When magma pushes up through an opening in the crust and erupts, it is called lava. Many volcanoes form where Earth\'s tectonic plates meet. So many volcanoes circle the Pacific Ocean that the area is called the Ring of Fire. In 1980, Mount St. Helens in Washington State erupted and blasted ash for miles. Volcanoes can be dangerous, but over time the ash breaks down into rich soil that is good for farming.',qs:[
+   ['What is melted rock under the ground called?','Magma','Lava','Ash','Crust','It is called lava once it comes out.'],
+   ['What is the Ring of Fire?','Many volcanoes around the Pacific Ocean','A circus act','A volcano in Ohio','A ring around the sun',''],
+   ['Where do many volcanoes form?','Where tectonic plates meet','In the middle of lakes','Only in deserts','On the moon',''],
+   ['Which volcano erupted in Washington State in 1980?','Mount St. Helens','Mount Everest','Mount Rushmore','Mount Fuji',''],
+   ['What good thing can come from volcanic ash over time?','Rich soil for farming','More snow','Cleaner water','New oceans','']]}]
+};
+const PRAYERS={
+ sign:{name:'Sign of the Cross',text:'In the name of the Father, and of the Son, and of the Holy Spirit. Amen.'},
+ glory:{name:'Glory Be',text:'Glory be to the Father, and to the Son, and to the Holy Spirit, as it was in the beginning, is now, and ever shall be, world without end. Amen.'},
+ father:{name:'Our Father',text:'Our Father, who art in heaven, hallowed be thy name; thy kingdom come, thy will be done on earth as it is in heaven. Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen.'},
+ mary:{name:'Hail Mary',text:'Hail Mary, full of grace, the Lord is with thee. Blessed art thou among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.'}
+};
+const RELIGION={
+ josie:[{id:'god',name:'God and Jesus',qs:[
+   ['Who made the world and everything in it?','God','Santa','A robot','The sun','God made everything.'],
+   ['Who is Jesus\' mother?','Mary','Ruth','Sarah','Esther',''],
+   ['Where was baby Jesus born?','In a stable in Bethlehem','In a castle','In a hospital','On a boat',''],
+   ['What holiday celebrates Jesus\' birthday?','Christmas','Easter','Halloween','Thanksgiving',''],
+   ['What do we celebrate at Easter?','Jesus rose from the dead','Jesus was born','The new year','The first snow',''],
+   ['When we pray, we…','Talk to God','Eat dinner','Play a game','Go to sleep',''],
+   ['What is the Bible?','God\'s holy book','A cookbook','A comic book','A phone book',''],
+   ['What did Jesus ask us to do?','Love God and love each other','Be mean','Never share','Stay home all day','']]},
+  {id:'p-sign',name:'Prayer: Sign of the Cross',prayer:'sign'},{id:'p-glory',name:'Prayer: Glory Be',prayer:'glory'}],
+ elise:[{id:'sacr',name:'Reconciliation & First Communion',qs:[
+   ['What is the first sacrament we receive?','Baptism','First Communion','Confirmation','Marriage','Baptism welcomes us into God\'s family.'],
+   ['In the sacrament of Reconciliation, we…','Tell our sins to a priest and are forgiven','Get married','Are baptized with water','Become a priest',''],
+   ['What prayer do we say to tell God we are sorry?','Act of Contrition','Glory Be','Grace before meals','Happy Birthday',''],
+   ['At First Communion, we receive…','Jesus in the Eucharist','A new name','Holy water only','A Bible',''],
+   ['At the Last Supper, Jesus gave us the Eucharist using…','Bread and wine','Fish and water','Milk and honey','Apples and grapes',''],
+   ['Who did God give the Ten Commandments to?','Moses','Noah','David','Peter',''],
+   ['What did Jesus say is the greatest commandment?','Love God and love your neighbor','Never be late','Always win','Eat your vegetables',''],
+   ['What is the Mass?','The celebration where we worship God and receive the Eucharist','A school party','A sports game','A kind of prayer bead','']]},
+  {id:'p-father',name:'Prayer: Our Father',prayer:'father'},{id:'p-mary',name:'Prayer: Hail Mary',prayer:'mary'},{id:'p-glory',name:'Prayer: Glory Be',prayer:'glory'}],
+ addy:[{id:'church',name:'The Church & the Sacraments',qs:[
+   ['How many sacraments are there?','7','3','10','12',''],
+   ['Which one is a sacrament?','Confirmation','Christmas','The Rosary','Lent','The seven are Baptism, Confirmation, Eucharist, Reconciliation, Anointing of the Sick, Holy Orders and Matrimony.'],
+   ['The Holy Trinity is…','God the Father, the Son and the Holy Spirit','Three saints','Three churches','The three wise men',''],
+   ['Who leads the Catholic Church?','The Pope','The mayor','The principal','The governor',''],
+   ['Who was the first pope?','Saint Peter','Saint Paul','Saint Francis','Saint Patrick','Jesus chose Peter to lead the Church.'],
+   ['What happened at Pentecost?','The Holy Spirit came to the apostles','Jesus was born','Moses got the Ten Commandments','Noah built the ark',''],
+   ['What are the two main parts of the Mass?','Liturgy of the Word and Liturgy of the Eucharist','Opening and recess','Songs and snacks','Morning and evening',''],
+   ['What do we use to pray the Rosary?','Beads','A candle','A bell','A book of songs',''],
+   ['A saint is…','A holy person who is now in heaven','A kind of angel','A church building','A Bible story','']]},
+  {id:'p-father',name:'Prayer: Our Father',prayer:'father'},{id:'p-mary',name:'Prayer: Hail Mary',prayer:'mary'}],
+ rowen:[{id:'year',name:'Church year & sacraments',qs:[
+   ['What season begins the Church year?','Advent','Lent','Easter','Ordinary Time',''],
+   ['What color does the priest wear during Advent and Lent?','Purple','Green','Red','Gold',''],
+   ['What color is used during Ordinary Time?','Green','Purple','White','Black',''],
+   ['What color is used on Pentecost?','Red','Green','Purple','Blue','Red stands for the fire of the Holy Spirit.'],
+   ['What day begins Lent?','Ash Wednesday','Palm Sunday','Good Friday','Christmas Eve',''],
+   ['How long is Lent?','40 days','7 days','12 days','100 days',''],
+   ['Which are the Sacraments of Initiation?','Baptism, Confirmation and Eucharist','Holy Orders and Matrimony','Reconciliation and Anointing of the Sick','Advent and Lent',''],
+   ['Which are the Sacraments of Healing?','Reconciliation and Anointing of the Sick','Baptism and Confirmation','Holy Orders and Matrimony','Eucharist and Baptism',''],
+   ['Which four books tell the story of Jesus\' life?','Matthew, Mark, Luke and John','Genesis, Exodus, Ruth and Job','Peter, Paul, James and Jude','Moses, David, Noah and Abraham','These are the four Gospels.'],
+   ['What is the first book of the Bible?','Genesis','Exodus','Matthew','Revelation',''],
+   ['Who led the Israelites out of slavery in Egypt?','Moses','Abraham','David','Joseph',''],
+   ['Where did Moses receive the Ten Commandments?','Mount Sinai','Mount Everest','Bethlehem','The Jordan River','']]},
+  {id:'p-father',name:'Prayer: Our Father',prayer:'father'},{id:'p-mary',name:'Prayer: Hail Mary',prayer:'mary'}]
+};
+
+const CONT=['North America','South America','Europe','Africa','Asia','Oceania','Antarctica'];
+const OCEANS=['Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean','Southern Ocean'];
+const NEAR_OH=['Ohio','Michigan','Indiana','Illinois','Kentucky','West Virginia','Pennsylvania','New York','Wisconsin','Tennessee','Virginia'];
+const AMERICAS=['Canada','United States of America','Mexico','Guatemala','Honduras','Nicaragua','Costa Rica','Panama','Cuba','Haiti','Dominican Rep.','Jamaica','Colombia','Venezuela','Ecuador','Peru','Brazil','Bolivia','Chile','Argentina','Paraguay','Uruguay'];
+const MAPS={
+ elise:[{id:'cont',name:'Continents',map:'world',kind:'continent',pool:CONT},{id:'oceans',name:'Oceans',map:'world',kind:'ocean',pool:OCEANS}],
+ addy:[{id:'ohio',name:'Ohio and nearby states',map:'ohio',kind:'region',pool:NEAR_OH},{id:'cont',name:'Continents',map:'world',kind:'continent',pool:CONT},{id:'oceans',name:'Oceans',map:'world',kind:'ocean',pool:OCEANS}],
+ rowen:[{id:'americas',name:'Countries of the Americas',map:'americas',kind:'region',pool:AMERICAS},{id:'cont',name:'Continents & oceans',map:'world',kind:'continent',pool:CONT.concat(OCEANS)}]
+};
+const PLACE_NAME={'Oceania':'Australia (Oceania)','United States of America':'United States','Dominican Rep.':'Dominican Republic'};
+const pname=n=>PLACE_NAME[n]||n;
 const STARTER_NOTE='Starter list for practice. Dad will swap in the real list from your homework.';
 KIDS.forEach(k=>{
   if(SPELL[k.id])k.subjects.push({id:'spelling',name:'Spelling',acts:[{id:'words',type:'spelling',name:'Spelling',desc:'Hear it, spell it',lists:SPELL[k.id],tiles:k.id==='josie',note:STARTER_NOTE}]});
-  if(SOCIAL[k.id])k.subjects.push({id:'social',name:'Social Studies',acts:[{id:'quiz',type:'quiz',name:'Social Studies',desc:'Quiz yourself',units:SOCIAL[k.id],note:'Starter topic. Dad will add what you\'re learning in class.'}]});
+  if(SOCIAL[k.id]){const acts=[{id:'quiz',type:'quiz',name:'Social Studies Quiz',desc:'Quiz yourself',units:SOCIAL[k.id],note:'Starter topic. Dad will add what you\'re learning in class.'}];
+    if(MAPS[k.id])acts.push({id:'maps',type:'map',name:'Map Game',desc:'Name the place on the map',units:MAPS[k.id]});
+    k.subjects.push({id:'social',name:'Social Studies',acts})}
+  if(READING[k.id])k.subjects.push({id:'reading',name:'Reading',acts:[{id:'stories',type:'quiz',name:'Reading',desc:'Read a story, answer questions',units:READING[k.id],note:'Tap "Read it to me" to hear the story.'}]});
+  if(RELIGION[k.id])k.subjects.push({id:'religion',name:'Religion',acts:[{id:'faith',type:'quiz',name:'Religion',desc:'Faith quiz & prayers',units:RELIGION[k.id],note:'Dad can add this week\'s religion lesson too.'}]});
 });
 let TOTAL=50,PASS=40,SECS=180;const MEDAL_NAME={b:'Bronze',s:'Silver',g:'Gold'};
 const $=id=>document.getElementById(id);
@@ -539,15 +666,32 @@ const pickItems=()=>act.type==='spelling'?act.lists:act.units;
 let pa=null;
 function openPick(){
   const best=loadBest(),sp=act.type==='spelling';
-  setHeader(kid.name+"'s "+act.name,sp?'Hear each word, then spell it. Get 80% to pass.':'Answer 10 questions. Get 8 right to pass.');
-  $('pickTitle').textContent=sp?'Word lists':'Topics';
+  setHeader(kid.name+"'s "+act.name,sp?'Hear each word, then spell it. Get 80% to pass.':act.type==='map'?'Name the place that lights up. Get 8 of 10 to pass.':'Answer the questions. Get 80% right to pass.');
+  $('pickTitle').textContent=sp?'Word lists':act.type==='map'?'Maps':'Topics';
   $('pickList').innerHTML=pickItems().map((it,i)=>{const b=best[act.id+':'+it.id];
-    return `<button class="lvl ${b>=80?'done':''}" data-i="${i}">${esc(it.name)}<small>${b!=null?'Best '+b+'%':sp?it.words.length+' words':Math.min(10,it.qs.length)+' questions'}</small></button>`}).join('');
+    return `<button class="lvl ${b>=80?'done':''}" data-i="${i}">${esc(it.name)}<small>${b!=null?'Best '+b+'%':sp?it.words.length+' words':act.type==='map'?'10 places':it.prayer?'Fill in the missing words':it.passage?it.qs.length+' questions':Math.min(10,it.qs.length)+' questions'}</small></button>`}).join('');
   $('pickNote').textContent=act.note||'';show('vPick')}
 $('pickList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startPractice(pickItems()[+b.dataset.i])});
+let MAPDATA=null;
+const loadMaps=()=>MAPDATA?Promise.resolve(MAPDATA):fetch('maps.json').then(r=>r.json()).then(j=>MAPDATA=j);
+function prayerQs(p){
+  const words=p.text.split(' '),clean=w=>w.replace(/[^A-Za-z']/g,'');
+  const cand=words.map((w,i)=>i).filter(i=>clean(words[i]).length>=4);
+  const pickN=Math.min(8,Math.max(3,Math.floor(cand.length/2)));
+  return shuffle(cand).slice(0,pickN).map(i=>{const right=clean(words[i]);
+    const pool=[...new Set(words.map(clean).filter(w=>w.length>=4&&w.toLowerCase()!==right.toLowerCase()))];
+    const q=words.map((w,j)=>j===i?w.replace(clean(w),'_____'):w).join(' ');
+    return{q,a:right,opts:shuffle([right].concat(shuffle(pool).slice(0,3))),why:'',prayer:p.name}})}
 function startPractice(item){
+  if(act.type==='map'){$('pickNote').textContent='Loading map…';
+    return loadMaps().then(()=>{$('pickNote').textContent='';
+      const queue=[];let last='';while(queue.length<10){const t=item.pool[R(0,item.pool.length-1)];if(t===last&&item.pool.length>1)continue;last=t;
+        const others=shuffle(item.pool.filter(x=>x!==t)).slice(0,3);queue.push({map:true,t,a:pname(t),opts:shuffle([t].concat(others)).map(pname),why:'',item})}
+      pa={item,sp:false,queue,n:queue.length,idx:0,right:0,missed:[],retry:false,t0:Date.now()};show('vPractice');renderItem()})
+     .catch(()=>{$('pickNote').textContent='The map didn\'t load. Check the Wi-Fi and try again.'})}
   const sp=act.type==='spelling';
-  const queue=sp?shuffle(item.words).map(w=>({w:String(w)})):shuffle(item.qs).slice(0,10).map(q=>({q:q[0],a:q[1],opts:shuffle(q.slice(1,5).filter(Boolean)),why:q[5]||''}));
+  const toQ=q=>({q:q[0],a:q[1],opts:shuffle(q.slice(1,5).filter(Boolean)),why:q[5]||'',passage:item.passage||''});
+  const queue=sp?shuffle(item.words).map(w=>({w:String(w)})):item.prayer?prayerQs(PRAYERS[item.prayer]):item.passage?item.qs.map(toQ):shuffle(item.qs).slice(0,10).map(toQ);
   pa={item,sp,queue,n:queue.length,idx:0,right:0,missed:[],retry:false,t0:Date.now()};
   show('vPractice');renderItem()}
 function renderItem(){
@@ -566,10 +710,27 @@ function renderItem(){
     $('pBody').innerHTML=h;
     if(speak)setTimeout(()=>say(it.w),250);else flashWord(it.w,3000);
     if(!act.tiles)setTimeout(()=>{const i=$('pIn');if(i)i.focus()},300);
+  }else if(it.map){
+    $('pBody').innerHTML=`<div class="prompt"><div class="qtext">${OCEANS.includes(it.t)?'Which ocean has the star?':it.item.kind==='region'&&it.item.map==='ohio'?'Which state is lit up?':it.item.map==='americas'?'Which country is lit up?':'Which continent is lit up?'}</div></div>
+      <div class="mapbox">${mapSVG(it)}</div>
+      <div class="opts" style="margin-top:12px">${it.opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div>
+      <div class="fb" id="pFb"></div><div class="row" style="justify-content:center"><button class="btn" id="pNext" hidden>Next</button></div>`;
+    ringSmall();
   }else{
-    $('pBody').innerHTML=`<div class="prompt"><div class="qtext">${esc(it.q)}</div>${canSpeak()?'<button class="sayb sm" id="pSay">Read it to me</button>':''}</div>
+    $('pBody').innerHTML=(it.passage?`<div class="passage">${esc(it.passage)}${canSpeak()?'<div style="margin-top:10px"><button class="sayb sm" id="pStory">Read the story to me</button></div>':''}</div>`:'')+
+      (it.prayer?`<div class="note" style="text-align:center;margin-top:8px">${esc(it.prayer)}: pick the missing word</div>`:'')+
+      `<div class="prompt"><div class="qtext ${it.prayer?'ptext':''}">${esc(it.q)}</div>${canSpeak()?'<button class="sayb sm" id="pSay">Read it to me</button>':''}</div>
       <div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div>
       <div class="fb" id="pFb"></div><div class="row" style="justify-content:center"><button class="btn" id="pNext" hidden>Next</button></div>`}}
+function mapSVG(it){const m=MAPDATA[it.item.map];const isOcean=OCEANS.includes(it.t);
+  const hit=p=>!isOcean&&(it.item.kind==='continent'?p.c===it.t:p.n===it.t);
+  let svg=`<svg viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="Map">`+(m.sphere?`<path d="${m.sphere}" class="sea"/>`:'');
+  svg+=m.paths.map(p=>`<path d="${p.d}" class="${hit(p)?'hit':'land'}"/>`).join('');
+  if(isOcean){const o=m.oceans.find(o=>o.n===it.t);svg+=`<g transform="translate(${o.x},${o.y})"><circle r="22" class="ring"/><path d="M0,-14 L4,-4 L14,-4 L6,3 L9,13 L0,7 L-9,13 L-6,3 L-14,-4 L-4,-4Z" class="star"/></g>`}
+  return svg+'</svg>'}
+function ringSmall(){try{const svg=document.querySelector('#pBody .mapbox svg');if(!svg)return;const hits=[...svg.querySelectorAll('.hit')];if(!hits.length)return;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;hits.forEach(h=>{const b=h.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+  if((x1-x0)*(y1-y0)<900){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',(x0+x1)/2);c.setAttribute('cy',(y0+y1)/2);c.setAttribute('r',Math.max(16,(x1-x0)));c.setAttribute('class','ring');svg.appendChild(c)}}catch(e){}}
 function flashWord(w,ms){const el=$('pPeekWord');if(!el)return;el.textContent=w;setTimeout(()=>{if(el.isConnected&&!pa.queue[pa.idx].done)el.textContent=''},ms)}
 function judge(ok,correctText,why){
   const it=pa.queue[pa.idx];if(it.done)return;it.done=true;
@@ -583,7 +744,8 @@ function judge(ok,correctText,why){
 $('pBody').addEventListener('submit',e=>{e.preventDefault();const it=pa.queue[pa.idx];const v=$('pIn').value.trim().toLowerCase();if(!v||it.done)return;judge(v===it.w.toLowerCase(),it.w);$('pIn').blur()});
 $('pBody').addEventListener('click',e=>{
   const it=pa&&pa.queue[pa.idx];if(!it)return;
-  if(e.target.closest('#pSay')){say(pa.sp?it.w:it.q);return}
+  if(e.target.closest('#pSay')){say(pa.sp?it.w:it.q.replace(/_+/g,'blank'));return}
+  if(e.target.closest('#pStory')){say(it.passage);return}
   if(e.target.closest('#pPeek')){if(!it.done){it.peeked=true;flashWord(it.w,2000)}return}
   if(e.target.closest('#pNext')){nextItem();return}
   if(e.target.closest('#pErase')){if(!it.done&&it.built){it.built.pop();drawTiles(it)}return}
@@ -609,7 +771,7 @@ function nextItem(){
     $('pGo').addEventListener('click',renderItem);return}
   finishPractice()}
 function finishPractice(){
-  const n=pa.n,right=pa.right,pct=Math.round(right/n*100),ok=pct>=80,secs=Math.round((Date.now()-pa.t0)/1000);
+  const n=pa.n,right=pa.right,pct=Math.round(right/n*100),ok=n<=4?right>=n-1:pct>=80,secs=Math.round((Date.now()-pa.t0)/1000);
   const best=loadBest(),bk=act.id+':'+pa.item.id;best[bk]=Math.max(best[bk]||0,pct);saveBest(best);
   const rec=recordResult(kid,{right,tried:n,ok,perfect:right===n,secs,label:pa.item.name,practice:false,medal:null,subject:subj.id,activity:act.id,outOf:n,weight:pa.sp?3:2});
   const mb=ok?missionBonus(kid,pa.item.name):0;
@@ -648,7 +810,13 @@ function renderAct(){
   $('shelf').innerHTML=act.tracks.map(op=>`<div class="lab">${TRACKS[op].short}</div>`+['b','s','g'].map(m=>{
     const l=levels.find(x=>x.op===op&&x.medal===m),on=l&&passed[l.id];
     return `<div><div class="medal ${m} ${on?'on':''}">${on?MEDAL_NAME[m]:'?'}</div></div>`}).join('')).join('');
-  $('goNext').textContent=nx?`Start ${nx.label}`:'All done!';$('goNext').disabled=!nx}
+  $('goNext').textContent=nx?`Start ${nx.label}`:'All done!';$('goNext').disabled=!nx;
+  const rb=raceBest();$('raceBtns').innerHTML=act.tracks.map(op=>`<button class="lvl" data-race="${op}">${TRACKS[op].name}<small>${rb[op]?'Best '+rb[op]:'Go!'}</small></button>`).join('')}
+const raceBest=()=>{try{return JSON.parse(localStorage.getItem(act.key+'-race')||'{}')||{}}catch(e){return{}}};
+function raceLevel(op){const ls=levels.filter(l=>l.op===op);let reach=ls.findIndex(l=>!passed[l.id]);if(reach<0)reach=ls.length-1;
+  const set=[...new Set(ls.slice(0,reach+1).flatMap(l=>l.set))];
+  return{id:op+'race',op,i:-1,set,label:TRACKS[op].sym+' speed race',race:true}}
+$('raceBtns').addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(b)start(raceLevel(b.dataset.race))});
 $('cols').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)start(levels.find(l=>l.id===b.dataset.id))});
 $('goNext').addEventListener('click',()=>{const nx=nextLevel();if(nx)start(nx)});
 
@@ -667,7 +835,8 @@ function makeProblems(l){
 let cur=null,probs=[],idx=0,typed='',left=SECS,timer=null,practice=false,runId=0,t0=Date.now();
 function stopQuiz(){runId++;clearInterval(timer);$('countdown').hidden=true}
 function start(l){
-  cur=l;practice=$('practice').checked;probs=makeProblems(l);idx=0;typed='';left=SECS;
+  TOTAL=act.total||50;SECS=act.secs||180;if(l.race){TOTAL=300;SECS=60}
+  cur=l;practice=l.race?false:$('practice').checked;probs=makeProblems(l);idx=0;typed='';left=SECS;
   $('qTitle').textContent=`${kid.name} · test ${l.label}${practice?' · practice':''}`;
   $('clock').textContent=practice?'Practice':`${Math.floor(SECS/60)}:${String(SECS%60).padStart(2,'0')}`;$('clock').classList.remove('low');
   $('trackFill').style.width='100%';$('trackFill').parentElement.hidden=practice;
@@ -680,7 +849,7 @@ function tick(){const m=Math.floor(left/60),s=String(left%60).padStart(2,'0');$(
 const dotRow=(n,cls)=>`<span class="dgrp">${Array.from({length:n},(_,i)=>`<i class="${cls}"></i>`).join('')}${n?'':'<em>none</em>'}</span>`;
 function drawDots(p){const el=$('dots');if(!act||!act.dots){el.innerHTML='';return}
   el.innerHTML=p.sym==='+'?dotRow(p.a,'')+'<b>+</b>'+dotRow(p.b,'alt'):`<span class="dgrp">${Array.from({length:p.a},(_,i)=>`<i class="${i>=p.a-p.b?'gone':''}"></i>`).join('')}</span>`}
-function drawProb(){const p=probs[idx];drawDots(p);$('count').textContent=`${idx+1} of ${TOTAL}`;
+function drawProb(){const p=probs[idx];drawDots(p);$('count').textContent=cur&&cur.race?`${probs.filter(q=>q.given===q.ans).length} right`:`${idx+1} of ${TOTAL}`;
   if(p.sym==='÷'){$('vert').innerHTML=`<div class="horiz num">${p.a} ÷ ${p.b} =<span class="ans ${typed?'':'empty'}">${typed}</span></div>`;return}
   $('vert').innerHTML=`<div></div><div class="r num">${p.a}</div><div class="num">${p.sym}</div><div class="r num">${p.b}</div><div class="rule"></div><div class="ans num ${typed?'':'empty'}">${typed}</div>`}
 function press(k){
@@ -700,6 +869,7 @@ document.addEventListener('keydown',e=>{if($('vQuiz').hidden)return;
 
 function finish(){
   clearInterval(timer);
+  if(cur.race){if(typed!==''&&idx<TOTAL&&idx<probs.length&&left>0){probs[idx].given=+typed}typed='';return finishRace()}
   if(typed!==''&&idx<TOTAL){probs[idx].given=+typed;typed=''}
   const right=probs.filter(p=>p.given===p.ans).length,tried=probs.filter(p=>p.given!==null).length,ok=right>=PASS;
   $('rTitle').textContent=`${kid.name} · test ${cur.label}${practice?' · practice':''}`;
@@ -724,6 +894,19 @@ function finish(){
   $('missList').innerHTML=miss.map(p=>`<li>${p.a} ${p.sym} ${p.b} = ${p.ans}<span>you wrote ${p.given}</span></li>`).join('');
   show('vResults')}
 
+function finishRace(){
+  const done=probs.slice(0,idx),right=done.filter(p=>p.given===p.ans).length,rb=raceBest(),prev=rb[cur.op]||0,isBest=right>prev;
+  if(isBest){rb[cur.op]=right;try{localStorage.setItem(act.key+'-race',JSON.stringify(rb))}catch(e){}}
+  const rec=recordResult(kid,{right,tried:done.length,ok:false,perfect:false,outOf:done.length,secs:60,label:cur.label,practice:false,medal:null});
+  $('rTitle').textContent=`${kid.name} · ${cur.label}`;$('rScore').textContent=`${right} right`;
+  $('rVerdict').className='verdict pass';$('rVerdict').textContent=isBest?(prev?`New best! (old best ${prev})`:'First race done!'):`Your best is ${prev}. Keep going!`;
+  $('rGain').textContent=`+${rec.gain} points`;
+  $('rBadges').innerHTML=rec.newBadges.length?`<div style="width:100%;text-align:center;font:600 20px Fredoka">New badge${rec.newBadges.length>1?'s':''}!</div>`+rec.newBadges.map(b=>badgeHTML(b,true)).join(''):'';
+  $('rAward').innerHTML='';$('rDetail').textContent=`Answered ${done.length} in 60 seconds`;
+  $('rNext').hidden=true;$('rAgain').textContent='Race again';
+  const miss=done.filter(p=>p.given!==null&&p.given!==p.ans);$('missCard').hidden=!miss.length;
+  $('missList').innerHTML=miss.map(p=>`<li>${p.a} ${p.sym} ${p.b} = ${p.ans}<span>you wrote ${p.given}</span></li>`).join('');
+  show('vResults')}
 $('quitBtn').addEventListener('click',()=>{const b=$('quitBtn');
   if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Tap again to stop';setTimeout(()=>{b.classList.remove('conf');b.textContent='Stop'},3000);return}
   b.classList.remove('conf');b.textContent='Stop';stopQuiz();renderAct();show('vAct')});
