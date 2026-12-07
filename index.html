@@ -560,7 +560,7 @@ function renderItem(){
       <div class="peek" id="pPeekWord"></div></div>`;
     if(act.tiles){it.letters=shuffle(it.w.split(''));it.built=[];
       h+=`<div style="text-align:center"><div class="slots" id="pSlots">&nbsp;</div></div><div class="tiles2" id="pTiles">${it.letters.map((c,i)=>`<button class="tile2" data-t="${i}">${esc(c)}</button>`).join('')}</div>
-        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" id="pErase" style="min-height:44px;font-size:16px">Erase</button></div>`}
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" id="pErase" style="min-height:52px">Erase</button><button class="btn go" id="pCheck" hidden>Check</button></div>`}
     else h+=`<form id="pForm" autocomplete="off"><input class="spin" id="pIn" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Type the word"><div class="row" style="justify-content:center;margin-top:12px"><button class="btn go" type="submit">Check</button></div></form>`;
     h+=`<div class="fb" id="pFb"></div><div class="row" style="justify-content:center"><button class="btn" id="pNext" hidden>Next</button></div>`;
     $('pBody').innerHTML=h;
@@ -588,13 +588,14 @@ $('pBody').addEventListener('click',e=>{
   if(e.target.closest('#pNext')){nextItem();return}
   if(e.target.closest('#pErase')&&!it.done){it.built.pop();drawTiles(it);return}
   const t=e.target.closest('[data-t]');
-  if(t&&!it.done&&!t.disabled){it.built.push(+t.dataset.t);drawTiles(it);if(it.built.length===it.letters.length){const w=it.built.map(i=>it.letters[i]).join('');judge(w.toLowerCase()===it.w.toLowerCase(),it.w)}return}
+  if(t&&!it.done&&!t.disabled){it.built.push(+t.dataset.t);drawTiles(it);return}
+  if(e.target.closest('#pCheck')&&!it.done){const w=it.built.map(i=>it.letters[i]).join('');judge(w.toLowerCase()===it.w.toLowerCase(),it.w);$('pErase').hidden=true;$('pCheck').hidden=true;return}
   const o=e.target.closest('[data-o]');
   if(o&&!it.done){const pick=it.opts[+o.dataset.o],ok=pick===it.a;
     document.querySelectorAll('#pBody .opt').forEach(b=>{const v=it.opts[+b.dataset.o];if(v===it.a)b.classList.add('right');else if(b===o)b.classList.add('wrong')});
     judge(ok,it.a,it.why)}});
 function drawTiles(it){$('pSlots').innerHTML=it.built.length?esc(it.built.map(i=>it.letters[i]).join('')):'&nbsp;';
-  document.querySelectorAll('#pTiles .tile2').forEach(b=>b.disabled=it.built.includes(+b.dataset.t))}
+  document.querySelectorAll('#pTiles .tile2').forEach(b=>b.disabled=it.built.includes(+b.dataset.t));$('pCheck').hidden=it.built.length!==it.letters.length}
 function nextItem(){
   pa.idx++;
   if(pa.idx<pa.queue.length)return renderItem();
