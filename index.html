@@ -139,6 +139,22 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
 .dgrp i{width:26px;height:26px;border-radius:50%;background:var(--k)}.dgrp i.alt{background:var(--gold)}
 .dgrp i.gone{background:transparent;border:3px dashed var(--soft);position:relative}.dgrp i.gone::after{content:"";position:absolute;inset:-4px;background:linear-gradient(45deg,transparent 45%,var(--red) 45% 55%,transparent 55%)}
 .dgrp em{font:800 14px Nunito;color:var(--soft)}
+.prompt{text-align:center;padding:16px 0 6px}
+.qtext{font:600 clamp(22px,6vw,30px)/1.25 Fredoka;margin:6px 0 14px;text-wrap:balance}
+.sayb{min-height:64px;padding:10px 22px;border-radius:18px;border:0;background:var(--k);color:#fff;font-size:22px;font-weight:600;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.sayb.sm{min-height:44px;font-size:16px;padding:6px 14px;box-shadow:none}
+.peek{font:700 clamp(40px,12vw,64px) Fredoka;letter-spacing:.04em;margin:10px 0;min-height:1.2em}
+.spin{width:100%;font:600 32px Fredoka;text-align:center;padding:12px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);letter-spacing:.05em}
+.spin:focus-visible{outline:3px solid var(--gold);border-color:var(--k)}
+.slots{font:700 clamp(40px,12vw,60px) Fredoka;letter-spacing:.12em;min-height:1.3em;border-bottom:6px solid var(--ink);display:inline-block;min-width:3em;padding:0 .2em;margin:10px 0 16px}
+.tiles2{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tile2{width:64px;height:64px;border-radius:16px;border:0;background:var(--panel);box-shadow:0 4px 0 var(--line);font:700 34px Fredoka;color:var(--ink)}
+.tile2:disabled{opacity:.25}
+.opts{display:grid;gap:10px}
+.opt{min-height:56px;padding:10px 16px;border-radius:14px;border:3px solid var(--line);background:var(--panel);color:var(--ink);font-size:19px;font-weight:600;text-align:left}
+.opt.right{border-color:var(--green);background:light-dark(#e3f6ea,#123826)}.opt.wrong{border-color:var(--red);background:light-dark(#fdeceb,#3a1a19)}
+.fb{text-align:center;font:600 22px Fredoka;margin:14px 0 6px;min-height:1.3em}.fb.good{color:var(--green)}.fb.bad{color:var(--red)}
+.fb small{display:block;font:700 16px Nunito;color:var(--soft);margin-top:4px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.track i,.hero{transition:none}.key:active,.kid:active{transform:none}}
 </style>
@@ -187,6 +203,10 @@ h2{margin:0 0 10px;font-size:22px;font-weight:600}
     </div>
   </section>
 
+  <section id="vPick"><div class="card"><h2 id="pickTitle">Pick one</h2><div id="pickList"></div><p class="note" id="pickNote" style="margin:10px 0 0"></p></div></section>
+  <section id="vPractice"><div class="card">
+    <div class="bar"><div class="count" id="pProg"></div><div class="count" id="pScore"></div><button class="quit" id="pQuit">Stop</button></div>
+    <div id="pBody"></div></div></section>
   <section id="vQuiz">
     <div id="quiz">
       <div class="card">
@@ -253,10 +273,90 @@ const KIDS=[
 
 /* ===== Online storage (Google Apps Script). Leave API empty to keep everything on the tablet only. ===== */
 const API='https://script.google.com/macros/s/AKfycbw-IUKBraaZhhA5VCcGpZ_JhkNdrdTPFPs0Hafeb8_wtLlpuJsgB6TCAsz1Lr0cqiRv/exec';
+/* ===== Spelling lists and social studies questions. Replace starter content from homework photos. ===== */
+const SPELL={
+ josie:[{id:'starter',name:'Starter words',words:['cat','dog','sun','hat','pig','bed','big','red','run','mom','dad','the','and','see','can']}],
+ elise:[{id:'starter',name:'Starter words',words:['because','friend','again','would','could','should','where','there','their','always','around','before','every','school','people']}],
+ addy:[{id:'starter',name:'Starter words',words:['beautiful','different','enough','favorite','important','believe','caught','finally','special','question','through','thought','answer','minute','laughed']}],
+ rowen:[{id:'starter',name:'Starter words',words:['necessary','separate','government','environment','temperature','restaurant','especially','recommend','achievement','knowledge','disappear','occasion','unfortunately','interrupt','probably']}]
+};
+/* [question, correct answer, wrong, wrong, wrong, why] */
+const SOCIAL={
+ josie:[{id:'helpers',name:'Helpers & rules',qs:[
+  ['Who helps put out fires?','Firefighter','Doctor','Baker','Pilot','Firefighters put out fires and keep us safe.'],
+  ['Who helps you when you are sick?','Doctor','Mail carrier','Farmer','Bus driver','Doctors and nurses help us get better.'],
+  ['Who brings letters to your house?','Mail carrier','Chef','Dentist','Firefighter','Mail carriers deliver letters and packages.'],
+  ['Who grows food on a farm?','Farmer','Teacher','Pilot','Police officer','Farmers grow food and raise animals.'],
+  ['Where do you go to borrow books?','Library','Bakery','Gas station','Bank','You can borrow books from the library for free.'],
+  ['What do cars do at a red light?','Stop','Go fast','Honk','Turn around','Red means stop. Green means go.'],
+  ['What colors are on the American flag?','Red, white and blue','Green and yellow','Pink and purple','Black and orange','The flag has red and white stripes and white stars on blue.'],
+  ['Which one is a need?','Food','A toy','Candy','A video game','We need food, water, clothes and a home to live.'],
+  ['Which is a good rule at school?','Raise your hand to talk','Run in the hall','Yell in class','Take your friend\'s things','Rules help keep everyone safe and fair.'],
+  ['What is a map?','A drawing that shows where places are','A book of stories','A kind of food','A song','Maps help us find our way.'],
+  ['Long ago, what did people use for light at night?','Candles','Tablets','TVs','Video games','Before electric lights, people used candles and lamps.'],
+  ['Who is the leader of our country?','The president','The principal','The coach','The bus driver','The president leads the United States.'],
+  ['Who helps keep us safe on the road?','Police officer','Baker','Librarian','Painter','Police officers help keep people safe.']]}],
+ elise:[{id:'maps',name:'Maps & communities',qs:[
+  ['What does a compass rose show?','Directions: north, south, east, west','The weather','How old the map is','Where flowers grow','A compass rose shows the directions on a map.'],
+  ['What part of a map tells what the symbols mean?','The map key','The title','The compass rose','The scale','The map key (or legend) explains the symbols.'],
+  ['Which direction is the opposite of north?','South','East','West','Up','North and south are opposites. So are east and west.'],
+  ['How many continents are there?','7','5','3','10','There are 7 continents. We live in North America.'],
+  ['What country do we live in?','The United States','Canada','Mexico','England','We live in the United States of America.'],
+  ['What state do we live in?','Ohio','Michigan','Texas','Florida','We live in Ohio.'],
+  ['What is the capital of Ohio?','Columbus','Cleveland','Toledo','Fremont','Columbus is Ohio\'s capital city.'],
+  ['Which one is a service?','A haircut','An apple','A toy car','A shirt','A service is work someone does for you.'],
+  ['Which one is a good?','A bike','A haircut','A doctor checkup','A bus ride','Goods are things you can touch and buy.'],
+  ['A person who buys and uses things is a…','Consumer','Producer','Mayor','Farmer','Consumers buy and use goods and services.'],
+  ['A person who makes or grows things to sell is a…','Producer','Consumer','Customer','Shopper','Producers make or grow goods.'],
+  ['A big city with lots of people and tall buildings is…','Urban','Rural','A desert','An ocean','Urban means city.'],
+  ['A place with farms and lots of open land is…','Rural','Urban','Downtown','A mall','Rural means country, with farms and open land.'],
+  ['Who is the leader of a city?','The mayor','The president','The governor','The principal','The mayor leads a city.'],
+  ['What is the largest ocean?','Pacific Ocean','Atlantic Ocean','Indian Ocean','Arctic Ocean','The Pacific is the biggest ocean on Earth.']]}],
+ addy:[{id:'gov',name:'Communities, Ohio & government',qs:[
+  ['Who leads a city government?','The mayor','The governor','The president','A judge','The mayor leads a city.'],
+  ['Who leads a state government?','The governor','The mayor','The president','The sheriff','Each state has a governor.'],
+  ['What does a city council do?','Makes laws for the city','Builds houses','Teaches school','Runs the stores','The city council makes local laws and decisions.'],
+  ['Taxes help pay for…','Roads, schools and parks','Toys for kids','Family vacations','Video games','Taxes pay for things a community shares.'],
+  ['What is the capital of Ohio?','Columbus','Cincinnati','Toledo','Dayton','Columbus is the capital of Ohio.'],
+  ['What is Ohio\'s state tree?','Buckeye','Oak','Maple','Pine','Ohio is the Buckeye State.'],
+  ['What is Ohio\'s state bird?','Cardinal','Robin','Blue jay','Eagle','The red cardinal is Ohio\'s state bird.'],
+  ['Which Great Lake touches Ohio?','Lake Erie','Lake Michigan','Lake Superior','Lake Huron','Lake Erie is on Ohio\'s northern border.'],
+  ['Which direction is between north and east?','Northeast','Southwest','Northwest','Southeast','Directions in between are called intermediate directions.'],
+  ['What does a map scale show?','How far apart places really are','The weather','The map\'s title','How old the map is','A scale helps you measure real distance.'],
+  ['Which one is a primary source?','A diary written by someone who was there','A textbook written later','A cartoon made today','A made-up story','Primary sources come from people who were there.'],
+  ['When people vote, they…','Choose leaders or decide on laws','Buy groceries','Make maps','Go to school','Voting is how citizens make choices together.'],
+  ['Scarcity means…','There isn\'t enough for everyone who wants it','Having too much','Getting something free','A kind of map','Scarcity means we have to make choices.'],
+  ['Which is a responsibility of a good citizen?','Following laws','Littering','Breaking rules','Ignoring neighbors','Good citizens follow laws and help their community.'],
+  ['Long ago, before Ohio was a state, who lived on this land?','American Indians','Astronauts','Romans','Pirates','American Indian groups lived here long before Ohio became a state in 1803.']]}],
+ rowen:[{id:'west',name:'The Western Hemisphere',qs:[
+  ['Lines of latitude measure distance…','North or south of the Equator','East or west of the Prime Meridian','Above sea level','Between two cities','Latitude lines run east–west and measure north–south.'],
+  ['Lines of longitude measure distance…','East or west of the Prime Meridian','North or south of the Equator','Below sea level','Around a city','Longitude lines run north–south and measure east–west.'],
+  ['Which civilization built Machu Picchu in the Andes Mountains?','Inca','Maya','Aztec','Olmec','The Inca built Machu Picchu in Peru.'],
+  ['The Aztec capital, Tenochtitlan, was where which city is today?','Mexico City','Lima','Havana','Bogotá','Mexico City was built on top of Tenochtitlan.'],
+  ['Which civilization of the Yucatán Peninsula had a calendar, writing and stepped pyramids?','Maya','Inca','Iroquois','Inuit','The Maya lived in southern Mexico and Central America.'],
+  ['In 1492, who sailed across the Atlantic for Spain?','Christopher Columbus','Hernán Cortés','Francisco Pizarro','Henry Hudson','Columbus reached the Caribbean in 1492.'],
+  ['Which conquistador conquered the Aztec Empire?','Hernán Cortés','Francisco Pizarro','Ponce de León','Ferdinand Magellan','Cortés defeated the Aztecs in 1521.'],
+  ['Which conquistador conquered the Inca Empire?','Francisco Pizarro','Hernán Cortés','Hernando de Soto','Ferdinand Magellan','Pizarro conquered the Inca in the 1530s.'],
+  ['What is the longest mountain range in South America?','Andes','Rocky Mountains','Appalachians','Alps','The Andes run down the west side of South America.'],
+  ['What is the largest rainforest in the world?','Amazon','Congo','Daintree','Black Forest','The Amazon covers much of northern South America.'],
+  ['What language do most people in Brazil speak?','Portuguese','Spanish','English','French','Brazil was a colony of Portugal.'],
+  ['What is the capital of Canada?','Ottawa','Toronto','Vancouver','Montreal','Ottawa is Canada\'s capital.'],
+  ['The Panama Canal connects which two oceans?','Atlantic and Pacific','Atlantic and Indian','Pacific and Arctic','Indian and Arctic','Ships use it to cross between the Atlantic and Pacific.'],
+  ['When food, ideas or customs spread from one culture to another, it is called…','Cultural diffusion','Scarcity','Latitude','A dictatorship','Cultural diffusion is how cultures share ideas.'],
+  ['In a democracy…','Citizens choose leaders by voting','One ruler has all the power','The army picks the leader','There are no laws','Democracy means power comes from the people.'],
+  ['When a region makes what it is best at and trades for the rest, that is…','Specialization','Scarcity','Migration','Erosion','Specialization and trade help regions get what they need.'],
+  ['The Columbian Exchange was…','Plants, animals and diseases moving between the Americas and the rest of the world after 1492','A bank in Spain','A trade between two Ohio cities','A kind of map','Corn and potatoes went east; horses and wheat came west.']]}]
+};
+
+const STARTER_NOTE='Starter list for practice. Dad will swap in the real list from your homework.';
+KIDS.forEach(k=>{
+  if(SPELL[k.id])k.subjects.push({id:'spelling',name:'Spelling',acts:[{id:'words',type:'spelling',name:'Spelling',desc:'Hear it, spell it',lists:SPELL[k.id],tiles:k.id==='josie',note:STARTER_NOTE}]});
+  if(SOCIAL[k.id])k.subjects.push({id:'social',name:'Social Studies',acts:[{id:'quiz',type:'quiz',name:'Social Studies',desc:'Quiz yourself',units:SOCIAL[k.id],note:'Starter topic. Dad will add what you\'re learning in class.'}]});
+});
 let TOTAL=50,PASS=40,SECS=180;const MEDAL_NAME={b:'Bronze',s:'Silver',g:'Gold'};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VIEWS=['vHome','vKid','vSubject','vAct','vQuiz','vResults'];
+const VIEWS=['vHome','vKid','vSubject','vAct','vQuiz','vResults','vPick','vPractice'];
 const show=v=>{VIEWS.forEach(s=>$(s).hidden=s!==v);window.scrollTo(0,0)};
 
 let kid=null,subj=null,act=null,levels=[],passed={};
@@ -266,7 +366,7 @@ function setHeader(title,sub){
   document.documentElement.style.setProperty('--k',kid?kid.color:'#0a72c4');
   const c=[['Home','']];
   if(kid)c.push([kid.name,kid.id]);
-  if(subj)c.push([subj.name,kid.id+'-'+subj.id]);
+  if(subj&&subj.acts.length>1)c.push([subj.name,kid.id+'-'+subj.id]);
   $('crumbs').innerHTML=c.length>1?c.map(([n,h])=>`<button data-h="${esc(h)}">${esc(n)}</button>`).join(''):'';
 }
 $('crumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.h)});
@@ -287,14 +387,15 @@ function route(){
   if(!subj){
     setHeader(kid.name+"'s Learning",kid.grade?kid.grade+' · keep practicing to earn points and badges':'Keep practicing to earn points and badges');
     renderTrophy(kid);restoreIfEmpty(kid);loadKidData(kid);resetHw();$('hwCard').hidden=!API;
-    $('subjects').innerHTML=kid.subjects.length?kid.subjects.map(s=>`<button class="tile" data-h="${kid.id}-${s.id}">${esc(s.name)}<small>${s.acts.length} activit${s.acts.length>1?'ies':'y'}</small></button>`).join('')
+    $('subjects').innerHTML=kid.subjects.length?kid.subjects.map(s=>`<button class="tile" data-h="${kid.id}-${s.id}">${esc(s.name)}<small>${s.acts.length===1?esc(s.acts[0].desc||''):s.acts.length+' activities'}</small></button>`).join('')
       :`<div class="card empty" style="grid-column:1/-1"><div class="big1">Nothing here yet</div><div class="note">Subjects for ${esc(kid.name)} will show up here.</div></div>`;
     return show('vKid')}
+  if(!act&&subj.acts.length===1){location.replace('#'+kid.id+'-'+subj.id+'-'+subj.acts[0].id);return}
   if(!act){
     setHeader(kid.name+' · '+subj.name,'Pick an activity');
     $('acts').innerHTML=subj.acts.map(a=>`<button class="tile" data-h="${kid.id}-${subj.id}-${a.id}">${esc(a.name)}<small>${esc(a.desc||'')}</small></button>`).join('');
     return show('vSubject')}
-  openOlympics();
+  if(act.type==='olympics')openOlympics();else openPick();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.kid,.tile');if(b)go(b.dataset.h)});
 window.addEventListener('hashchange',route);
@@ -334,9 +435,9 @@ const rankOf=p=>{let i=0;RANKS.forEach((r,j)=>{if(p>=r[0])i=j});return i};
 /* r: {right,tried,ok,perfect,secs,label,practice,medal} → returns {gain,newBadges} */
 function recordResult(k,r){
   const s=loadStats(k);
-  let gain=r.right;if(r.ok&&!r.practice)gain+=10;if(r.perfect)gain+=25;if(r.medal)gain+=50;
+  let gain=r.right*(r.weight||1);if(r.ok&&!r.practice)gain+=10;if(r.perfect)gain+=25;if(r.medal)gain+=50;
   s.points+=gain;s.tests++;s.problems+=r.tried;s.correct+=r.right;s.secs+=r.secs;
-  if(r.ok&&!r.practice){s.passes++;if(r.secs<120)s.fast++}
+  if(r.ok&&!r.practice){s.passes++;if(r.timed&&r.secs<120)s.fast++}
   if(r.perfect)s.perfects++;if(r.medal)s.medals[r.medal]++;
   const t=today();if(!s.days.includes(t))s.days.push(t);s.days=s.days.slice(-400);
   s.bestStreak=Math.max(s.bestStreak,streak(s));
@@ -427,6 +528,97 @@ function missionBonus(k,label){
   if(bonus||Object.keys(s.missions).length){s.points+=bonus;s.dirty=true;saveStats(k,s);if(bonus)syncStats(k,s)}
   return bonus}
 
+/* ===== Spelling and quiz activities ===== */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const canSpeak=()=>{try{return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'}catch(e){return false}};
+function say(t){if(!canSpeak())return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.8;u.lang='en-US';speechSynthesis.speak(u);return true}catch(e){return false}}
+const bestKey=()=>kid.id+'-best-v1';
+const loadBest=()=>{try{return JSON.parse(localStorage.getItem(bestKey())||'{}')||{}}catch(e){return{}}};
+const saveBest=b=>{try{localStorage.setItem(bestKey(),JSON.stringify(b))}catch(e){}};
+const pickItems=()=>act.type==='spelling'?act.lists:act.units;
+let pa=null;
+function openPick(){
+  const best=loadBest(),sp=act.type==='spelling';
+  setHeader(kid.name+"'s "+act.name,sp?'Hear each word, then spell it. Get 80% to pass.':'Answer 10 questions. Get 8 right to pass.');
+  $('pickTitle').textContent=sp?'Word lists':'Topics';
+  $('pickList').innerHTML=pickItems().map((it,i)=>{const b=best[act.id+':'+it.id];
+    return `<button class="lvl ${b>=80?'done':''}" data-i="${i}">${esc(it.name)}<small>${b!=null?'Best '+b+'%':sp?it.words.length+' words':Math.min(10,it.qs.length)+' questions'}</small></button>`}).join('');
+  $('pickNote').textContent=act.note||'';show('vPick')}
+$('pickList').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(b)startPractice(pickItems()[+b.dataset.i])});
+function startPractice(item){
+  const sp=act.type==='spelling';
+  const queue=sp?shuffle(item.words).map(w=>({w:String(w)})):shuffle(item.qs).slice(0,10).map(q=>({q:q[0],a:q[1],opts:shuffle(q.slice(1,5).filter(Boolean)),why:q[5]||''}));
+  pa={item,sp,queue,n:queue.length,idx:0,right:0,missed:[],retry:false,t0:Date.now()};
+  show('vPractice');renderItem()}
+function renderItem(){
+  const it=pa.queue[pa.idx];it.done=false;it.peeked=false;
+  $('pProg').textContent=(pa.retry?'Try again · ':'')+`${pa.idx+1} of ${pa.queue.length}`;
+  $('pScore').textContent=pa.retry?'':`${pa.right} right`;
+  if(pa.sp){
+    const speak=canSpeak();
+    let h=`<div class="prompt">${speak?`<button class="sayb" id="pSay">Hear the word</button> <button class="sayb sm" id="pPeek">Peek</button>`:'<div class="note">Look at the word. Then spell it from memory.</div>'}
+      <div class="peek" id="pPeekWord"></div></div>`;
+    if(act.tiles){it.letters=shuffle(it.w.split(''));it.built=[];
+      h+=`<div style="text-align:center"><div class="slots" id="pSlots">&nbsp;</div></div><div class="tiles2" id="pTiles">${it.letters.map((c,i)=>`<button class="tile2" data-t="${i}">${esc(c)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" id="pErase" style="min-height:44px;font-size:16px">Erase</button></div>`}
+    else h+=`<form id="pForm" autocomplete="off"><input class="spin" id="pIn" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Type the word"><div class="row" style="justify-content:center;margin-top:12px"><button class="btn go" type="submit">Check</button></div></form>`;
+    h+=`<div class="fb" id="pFb"></div><div class="row" style="justify-content:center"><button class="btn" id="pNext" hidden>Next</button></div>`;
+    $('pBody').innerHTML=h;
+    if(speak)setTimeout(()=>say(it.w),250);else flashWord(it.w,3000);
+    if(!act.tiles)setTimeout(()=>{const i=$('pIn');if(i)i.focus()},300);
+  }else{
+    $('pBody').innerHTML=`<div class="prompt"><div class="qtext">${esc(it.q)}</div>${canSpeak()?'<button class="sayb sm" id="pSay">Read it to me</button>':''}</div>
+      <div class="opts">${it.opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div>
+      <div class="fb" id="pFb"></div><div class="row" style="justify-content:center"><button class="btn" id="pNext" hidden>Next</button></div>`}}
+function flashWord(w,ms){const el=$('pPeekWord');if(!el)return;el.textContent=w;setTimeout(()=>{if(el.isConnected&&!pa.queue[pa.idx].done)el.textContent=''},ms)}
+function judge(ok,correctText,why){
+  const it=pa.queue[pa.idx];if(it.done)return;it.done=true;
+  if(ok&&!pa.retry&&!it.peeked)pa.right++;
+  if(!ok&&!pa.retry)pa.missed.push(it);
+  const fb=$('pFb');fb.className='fb '+(ok?'good':'bad');
+  fb.innerHTML=ok?(it.peeked?'Right! (no points after a peek)':'Yes! Great job!')+(why?`<small>${esc(why)}</small>`:''):`Not quite. It's <b>${esc(correctText)}</b>`+(why?`<small>${esc(why)}</small>`:'');
+  if(pa.sp&&!ok){$('pPeekWord').textContent=correctText;say(correctText.split('').join(', '))}
+  $('pScore').textContent=pa.retry?'':`${pa.right} right`;
+  $('pNext').hidden=false;$('pNext').textContent=pa.idx+1<pa.queue.length?'Next':'Finish'}
+$('pBody').addEventListener('submit',e=>{e.preventDefault();const it=pa.queue[pa.idx];const v=$('pIn').value.trim().toLowerCase();if(!v||it.done)return;judge(v===it.w.toLowerCase(),it.w);$('pIn').blur()});
+$('pBody').addEventListener('click',e=>{
+  const it=pa&&pa.queue[pa.idx];if(!it)return;
+  if(e.target.closest('#pSay')){say(pa.sp?it.w:it.q);return}
+  if(e.target.closest('#pPeek')){if(!it.done){it.peeked=true;flashWord(it.w,2000)}return}
+  if(e.target.closest('#pNext')){nextItem();return}
+  if(e.target.closest('#pErase')&&!it.done){it.built.pop();drawTiles(it);return}
+  const t=e.target.closest('[data-t]');
+  if(t&&!it.done&&!t.disabled){it.built.push(+t.dataset.t);drawTiles(it);if(it.built.length===it.letters.length){const w=it.built.map(i=>it.letters[i]).join('');judge(w.toLowerCase()===it.w.toLowerCase(),it.w)}return}
+  const o=e.target.closest('[data-o]');
+  if(o&&!it.done){const pick=it.opts[+o.dataset.o],ok=pick===it.a;
+    document.querySelectorAll('#pBody .opt').forEach(b=>{const v=it.opts[+b.dataset.o];if(v===it.a)b.classList.add('right');else if(b===o)b.classList.add('wrong')});
+    judge(ok,it.a,it.why)}});
+function drawTiles(it){$('pSlots').innerHTML=it.built.length?esc(it.built.map(i=>it.letters[i]).join('')):'&nbsp;';
+  document.querySelectorAll('#pTiles .tile2').forEach(b=>b.disabled=it.built.includes(+b.dataset.t))}
+function nextItem(){
+  pa.idx++;
+  if(pa.idx<pa.queue.length)return renderItem();
+  if(pa.sp&&!pa.retry&&pa.missed.length){pa.retry=true;pa.queue=pa.missed.map(m=>({w:m.w}));pa.idx=0;
+    $('pBody').innerHTML=`<div class="prompt"><div class="qtext">Let's practice the ${pa.missed.length} word${pa.missed.length>1?'s':''} you missed.</div><button class="btn" id="pGo">OK</button></div>`;
+    $('pGo').addEventListener('click',renderItem);return}
+  finishPractice()}
+function finishPractice(){
+  const n=pa.n,right=pa.right,pct=Math.round(right/n*100),ok=pct>=80,secs=Math.round((Date.now()-pa.t0)/1000);
+  const best=loadBest(),bk=act.id+':'+pa.item.id;best[bk]=Math.max(best[bk]||0,pct);saveBest(best);
+  const rec=recordResult(kid,{right,tried:n,ok,perfect:right===n,secs,label:pa.item.name,practice:false,medal:null,subject:subj.id,activity:act.id,outOf:n,weight:pa.sp?3:2});
+  const mb=ok?missionBonus(kid,pa.item.name):0;
+  $('pProg').textContent='Done!';$('pScore').textContent='';
+  $('pBody').innerHTML=`<div class="score">${right} / ${n}</div>
+    <div class="verdict ${ok?'pass':'fail'}">${ok?`You passed, ${esc(kid.name)}!`:'Good practice! Try again to pass.'}</div>
+    <div class="gain">+${rec.gain+mb} points${mb?` (includes ${mb} mission bonus!)`:''}</div>
+    <div class="newb">${rec.newBadges.length?'<div style="width:100%;text-align:center;font:600 20px Fredoka">New badge'+(rec.newBadges.length>1?'s':'')+'!</div>'+rec.newBadges.map(b=>badgeHTML(b,true)).join(''):''}</div>
+    ${pa.missed.length?`<p class="note" style="text-align:center">Practice these: <b>${pa.missed.map(m=>esc(pa.sp?m.w:m.a)).join(', ')}</b></p>`:''}
+    <div class="row" style="justify-content:center"><button class="btn" id="pAgain">Try again</button><button class="btn alt" id="pBack">Back</button></div>`;
+  const item=pa.item;$('pAgain').addEventListener('click',()=>startPractice(item));$('pBack').addEventListener('click',openPick)}
+$('pQuit').addEventListener('click',()=>{const b=$('pQuit');
+  if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Tap again to stop';setTimeout(()=>{b.classList.remove('conf');b.textContent='Stop'},3000);return}
+  b.classList.remove('conf');b.textContent='Stop';try{speechSynthesis.cancel()}catch(e){}openPick()});
+
 /* ===== Math Fact Olympics ===== */
 function openOlympics(){
   TOTAL=act.total||50;PASS=act.pass||40;SECS=act.secs||180;
@@ -513,7 +705,7 @@ function finish(){
   let award='',wonMedal=null;
   if(ok&&!practice){const newly=!passed[cur.id];passed[cur.id]=true;save();const m=cur.medal;
     if(m&&newly){wonMedal=m;award=`<div class="award"><div class="medal ${m} on">${MEDAL_NAME[m]}</div><h2 style="margin:10px 0 0">${MEDAL_NAME[m]} medal for ${TRACKS[cur.op].name.toLowerCase()}!</h2></div>`}}
-  const rec=recordResult(kid,{right,tried,ok,perfect:right===TOTAL,outOf:TOTAL,secs:used,label:cur.label,practice,medal:wonMedal});
+  const rec=recordResult(kid,{right,tried,ok,perfect:right===TOTAL,outOf:TOTAL,timed:!practice,secs:used,label:cur.label,practice,medal:wonMedal});
   const mb=(ok&&!practice)?missionBonus(kid,cur.label):0;
   $('rGain').textContent=`+${rec.gain+mb} points`+(mb?` (includes ${mb} mission bonus!)`:'');
   $('rBadges').innerHTML=rec.newBadges.length?`<div style="width:100%;text-align:center;font:600 20px Fredoka">New badge${rec.newBadges.length>1?'s':''}!</div>`+rec.newBadges.map(b=>badgeHTML(b,true)).join(''):'';
